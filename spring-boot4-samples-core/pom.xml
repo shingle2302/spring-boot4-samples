@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 原"单模块工程"整体搬入为 core 模块,代码/测试/配置零改动 -->
+    <parent>
+        <groupId>com.example</groupId>
+        <artifactId>spring-boot4-samples-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>spring-boot4-samples-core</artifactId>
+    <name>spring-boot4-samples-core</name>
+    <description>Spring Boot 4 相较于 3 的各项新特性示例(每个特性一个包,共 22 项)</description>
+
+    <dependencies>
+        <!-- Boot 3: spring-boot-starter-web → Boot 4: spring-boot-starter-webmvc -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <!-- Boot 4 新特性②:JSON 默认引擎升级为 Jackson 3(tools.jackson 命名空间),
+             需要显式引入这个新拆分出来的 starter -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jackson</artifactId>
+        </dependency>
+
+        <!-- Boot 4 新特性③:Spring GraphQL 2.0(由 starter-graphql 拉入) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-graphql</artifactId>
+        </dependency>
+
+        <!-- Boot 4 新特性④:空安全注解统一为 JSpecify(@NullMarked 等) -->
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+        </dependency>
+
+        <!-- 新特性⑨:JmsClient(流式 JMS 客户端,Framework 7 新增)。
+             starter-artemis 已含 spring-boot-artemis + spring-boot-jms 模块;
+             内嵌 Broker 需要服务端 jar,Boot 依赖管理不负责它版本,这里手动固定与 BOM 客户端一致的 2.53.0 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-artemis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.artemis</groupId>
+            <artifactId>artemis-jakarta-server</artifactId>
+            <version>2.53.0</version>
+        </dependency>
+
+        <!-- 新特性⑩:gRPC 一等支持(Boot 4.1 新增,spring-boot-grpc-server/client)。
+             grpc-protobuf/grpc-stub 版本由 Boot BOM 导入的 grpc-bom 管理 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-protobuf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-stub</artifactId>
+        </dependency>
+
+        <!-- 新特性⑫:HTTP 客户端统一配置。RestClient/RestTemplate 的自动配置与
+             spring.http.client.* 属性绑定都在 spring-boot-restclient(它再带入
+             spring-boot-http-client);starter-webmvc 不再自动包含它,需显式引入 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-restclient</artifactId>
+        </dependency>
+
+        <!-- 新特性⑮:虚拟线程支持,Boot 自动配置带 spring.threads.virtual.enabled 属性,
+             无需显式依赖;⑯:H2 Console 独立模块(Boot 4 新拆分,Boot 3 混在 autoconfigure 里) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-h2console</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+        </dependency>
+
+        <!-- 新特性⑰:Actuator SBOM 端点(Boot 4 拆分后的 spring-boot-starter-actuator) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- 生产实践⑱:安全基线。Spring Security 7 由 starter 引入,
+             具体授权策略见 security/SecurityConfig.java(生产应换 IdP/JWT)-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- 生产实践㉑:参数校验(Jakarta Validation 3.1 / Hibernate Validator) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- 生产实践㉒:本地缓存抽象 + Caffeine(均由 Boot BOM 管版本) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+
+        <!-- Boot 3 → 4 变化⑤:测试 starter 拆分,webmvc 对应 spring-boot-starter-webmvc-test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- 新特性⑪:RestTestClient(Framework 7 新统一测试客户端),
+             Boot 侧由 spring-boot-resttestclient 提供 @AutoConfigureRestTestClient -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-resttestclient</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- gRPC 测试用 in-process 服务器(不占端口) -->
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-inprocess</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- 新特性⑩:.proto → Java 代码生成。
+                 插件版本由 Boot BOM 管理,spring-boot-starter-parent 预置了
+                 protoc 版本、generate goal 执行等开箱配置,.proto 放 src/main/proto 即可 -->
+            <plugin>
+                <groupId>io.github.ascopes</groupId>
+                <artifactId>protobuf-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 生产实践:内嵌 OAuth2 授权服务器。
+         Boot 4.1 里 starter 改名为 spring-boot-starter-security-oauth2-authorization-server
+         (Spring Authorization Server 已并入 Spring Security 7,版本由 BOM 统一 7.1.x) -->
+    <parent>
+        <groupId>com.example</groupId>
+        <artifactId>spring-boot4-samples-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>spring-boot4-samples-oauth2-server</artifactId>
+    <name>spring-boot4-samples-oauth2-server</name>
+    <description>内嵌 Spring Authorization Server:签发 JWT(授权码 + client_credentials),端口 9000</description>
+
+    <dependencies>
+        <!-- Boot 4 模块化:webmvc 与 jackson 都要显式引入 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jackson</artifactId>
+        </dependency>
+
+        <!-- 生产实践:内嵌授权服务器(starter 含 spring-security-oauth2-authorization-server) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-authorization-server</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-resttestclient</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- 生成 -exec.jar,同时保留普通 jar 作主构件:it 模块要依赖本模块的类 -->
+                    <classifier>exec</classifier>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 二期:跨模块集成测试(不产应用,只有测试)。
+         以 test 依赖三个安全模块的普通 jar(各模块已配 classifier=exec),
+         同一 JVM 内真实起多上下文:固定 9000(授权服务器)+ 固定 8081/8082。 -->
+    <parent>
+        <groupId>com.example</groupId>
+        <artifactId>spring-boot4-samples-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>spring-boot4-samples-it</artifactId>
+    <name>spring-boot4-samples-it</name>
+    <description>跨模块联调:真实授权码 SSO 登录链与 client_credentials 服务间调用链</description>
+
+    <dependencies>
+        <!-- 三个安全模块的普通 jar(main 构件;fat jar 已让位为 -exec.jar) -->
+        <dependency>
+            <groupId>com.example</groupId>
+            <artifactId>spring-boot4-samples-oauth2-server</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.example</groupId>
+            <artifactId>spring-boot4-samples-login</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.example</groupId>
+            <artifactId>spring-boot4-samples-oauth2-resource</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- 三期:CAS 客户端(8085)也由本模块内嵌拉起;CAS 服务端(8084)不内嵌,
+             测试前提是真实 CAS 在场(端口探活不通则整类跳过) -->
+        <dependency>
+            <groupId>com.example</groupId>
+            <artifactId>spring-boot4-samples-cas-client</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- 直接用 ObjectMapper 解析 token/claims JSON(版本由 BOM 管理) -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

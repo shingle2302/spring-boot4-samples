@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+option java_package = "com.example.sb4.grpc.proto";
+option java_multiple_files = true;
+
+// 与 Boot 4 官方文档 (docs.spring.io/spring-boot/reference/io/grpc.html) 一致的示例服务
+service HelloService {
+    rpc SayHello (HelloRequest) returns (HelloReply) {}
+}
+
+message HelloRequest {
+    string name = 1;
+}
+
+message HelloReply {
+    string message = 1;
+}

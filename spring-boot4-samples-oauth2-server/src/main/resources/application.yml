@@ -1,0 +1,38 @@
+server:
+  port: 9000
+
+spring:
+  application:
+    name: spring-boot4-samples-oauth2-server
+
+  # 内嵌授权服务器:issuer 必须与外部访问地址一致(login/resource 模块用它发现端点)
+  security:
+    oauth2:
+      authorizationserver:
+        issuer: http://localhost:9000
+        # 注册客户端用声明式配置(Boot 侧自动转成 InMemoryRegisteredClientRepository)
+        client:
+          # 授权码客户端:服务 login 模块的 SSO 登录(PKCE,公共客户端,无 secret)
+          demo-web:
+            registration:
+              client-id: demo-web
+              client-name: 样例 Web 应用(SSO)
+              client-authentication-methods: none
+              authorization-grant-types: authorization_code
+              redirect-uris: http://localhost:8081/login/oauth2/code/demo-web
+              scopes: openid, profile
+          # 服务间调用客户端:服务 resource 模块的 client_credentials 演示
+          demo-service:
+            registration:
+              client-id: demo-service
+              client-name: 样例服务间调用
+              # Security 7 起密码必须带编码前缀({noop}=明文,生产用 {bcrypt}),见 README
+              client-secret: '{noop}${SB4_SERVICE_CLIENT_SECRET:Sb4Demo!2028}'
+              client-authentication-methods: client_secret_basic
+              authorization-grant-types: client_credentials
+              scopes: api.read, api.write
+
+logging:
+  level:
+    # 授权端点的审计交给 Security 日志;demo 里保持可见
+    org.springframework.security: info

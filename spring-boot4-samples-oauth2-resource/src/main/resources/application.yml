@@ -1,0 +1,29 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: spring-boot4-samples-oauth2-resource
+
+  security:
+    oauth2:
+      # 入站校验:JWT issuer 指向内嵌授权服务器(生产必须 HTTPS)
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9000
+      # 出站服务间:注册 client_credentials 客户端(与 oauth2-server 模块的 demo-service 互通)
+      client:
+        registration:
+          demo-service:
+            client-id: demo-service
+            # OAuth2 客户端侧必须放"解码后的明文"(生产用环境变量覆盖);
+            # {noop} 这类编码前缀只属于授权服务器 registration 侧的 yaml
+            client-secret: '${SB4_SERVICE_CLIENT_SECRET:Sb4Demo!2028}'
+            authorization-grant-type: client_credentials
+            scope: api.read
+            provider: local-as
+        provider:
+          local-as:
+            # 显式写出 token 端点,避免启动期做 issuer 发现(未启动授权服务器也能编译进容器;
+            # 取 token 是运行时动作,没起授权服务器时调用会失败 —— 见 /api/self 的错误提示)
+            token-uri: http://localhost:9000/oauth2/token

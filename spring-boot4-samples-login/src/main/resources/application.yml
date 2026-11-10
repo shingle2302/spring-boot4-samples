@@ -1,0 +1,32 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: spring-boot4-samples-login
+
+  thymeleaf:
+    cache: false
+
+  security:
+    oauth2:
+      client:
+        registration:
+          demo-web:
+            client-id: demo-web
+            client-name: 内嵌授权服务器(SSO)
+            # PKCE 公共客户端:与 oauth2-server 模块 yaml 里的 demo-web 一致(无 secret)
+            client-authentication-method: none
+            authorization-grant-type: authorization_code
+            # 默认模板 {baseUrl}/login/oauth2/code/{registrationId},端口 8081
+            redirect-uri: '{baseUrl}/login/oauth2/code/demo-web'
+            scope: openid, profile
+            provider: local-as
+        # 显式端点(不写 issuer-uri,避免启动期做 OpenID 发现 —— 授权服务器没启动也能编译进容器);
+        # 生产反之推荐 issuer-uri 自动发现
+        provider:
+          local-as:
+            authorization-uri: http://localhost:9000/oauth2/authorize
+            token-uri: http://localhost:9000/oauth2/token
+            jwk-set-uri: http://localhost:9000/oauth2/jwks
+            user-name-attribute: sub

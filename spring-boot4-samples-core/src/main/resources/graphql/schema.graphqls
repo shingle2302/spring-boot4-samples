@@ -1,0 +1,19 @@
+"""
+Spring GraphQL schema。Boot 4 默认从 classpath:/graphql/ 加载 *.graphqls 文件。
+"""
+type Query {
+    bookById(id: ID!): Book
+    books(first: Int): [Book!]!
+}
+
+type Book {
+    id: ID!
+    name: String!
+    pageCount: Int
+    author: Author!
+}
+
+type Author {
+    id: ID!
+    name: String!
+}

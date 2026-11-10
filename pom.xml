@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 多模块父 POM:Boot 版本/依赖 BOM/插件管理全部来自 spring-boot-starter-parent -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.example</groupId>
+    <artifactId>spring-boot4-samples-parent</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>spring-boot4-samples-parent</name>
+    <description>Spring Boot 4 示例集(父 POM):core=22 项新特性;其余模块=生产实践与响应式栈</description>
+
+    <properties>
+        <!-- Boot 4 基线:Java 17+;官方建议 21/25 LTS -->
+        <java.version>21</java.version>
+    </properties>
+
+    <modules>
+        <module>spring-boot4-samples-core</module>             <!-- 22 项新特性(原单模块整体搬入) -->
+        <module>spring-boot4-samples-login</module>           <!-- 登录形态:formLogin(NoSSO)+ oauth2Login(SSO) -->
+        <module>spring-boot4-samples-oauth2-server</module>   <!-- 内嵌 Spring Authorization Server -->
+        <module>spring-boot4-samples-oauth2-resource</module> <!-- JWT Resource Server -->
+        <module>spring-boot4-samples-reactive</module>        <!-- WebFlux + R2DBC + WebSocket -->
+        <module>spring-boot4-samples-it</module>             <!-- 二期:跨模块联调集成测试 -->
+        <module>spring-boot4-samples-cas-server</module>     <!-- 三期:真实 Apereo CAS 8(webapp-init 提供 classpath,run/java -jar 双通道) -->
+        <module>spring-boot4-samples-cas-client</module>     <!-- 三期:官方 spring-security-cas 客户端 -->
+    </modules>
+</project>

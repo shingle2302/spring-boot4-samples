@@ -1,0 +1,2 @@
+# 生产实践:overlay 附加自动装配 —— CasP3ProxyEndpointSecurityAutoConfiguration(/p3/proxy 授权豁免,详见类注释)
+com.example.sb4.cas.server.CasP3ProxyEndpointSecurityAutoConfiguration

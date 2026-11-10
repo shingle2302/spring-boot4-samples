@@ -1,0 +1,18 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: spring-boot4-samples-reactive
+
+  # R2DBC:H2 内存库(与 core 模块的 JDBC H2 不同,走 reactor 数据协议)
+  r2dbc:
+    url: r2dbc:h2:mem:///reactivedemo;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
+    username: sa
+    password: ""
+
+  # schema.sql 建表 + 初始数据(每次启动重放,内存库如此最简单)
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql

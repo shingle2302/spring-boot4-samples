@@ -1,0 +1,23 @@
+{
+  "@class" : "org.apereo.cas.services.CasRegisteredService",
+  "serviceId" : "^https?://localhost:8085(/.*)?$",
+  "name" : "SampleCasClient",
+  "description" : "spring-boot4-samples 的 CAS 客户端(8085):ST 验证 + 属性释放 + SLO + 代理票据 PT",
+  "id" : 20261101,
+  "evaluationOrder" : 1,
+
+  "accessStrategy" : {
+    "@class" : "org.apereo.cas.services.DefaultRegisteredServiceAccessStrategy",
+    "enabled" : true,
+    "ssoEnabled" : true
+  },
+
+  "attributeReleasePolicy" : {
+    "@class" : "org.apereo.cas.services.ReturnAllAttributeReleasePolicy"
+  },
+
+  "proxyPolicy" : {
+    "@class" : "org.apereo.cas.services.RegexMatchingRegisteredServiceProxyPolicy",
+    "pattern" : "^https?://localhost:8085(/.*)?$"
+  }
+}

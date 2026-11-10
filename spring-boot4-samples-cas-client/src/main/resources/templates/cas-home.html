@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- 生产实践:CAS 客户端首页 —— 身份(CAS 断言)、释放属性表、代理票据 PT 演示与 SSO 登出 -->
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>CAS SSO 客户端示例</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 720px; line-height: 1.5; }
+        table { border-collapse: collapse; width: 100%; }
+        td, th { border: 1px solid #ccc; padding: .35rem .6rem; text-align: left; }
+        pre { background: #f6f6f6; padding: .6rem; overflow-x: auto; }
+        form { display: inline; margin: 0 .5rem 0 0; }
+        button { padding: .4rem .9rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+<h1>已通过 CAS 单点登录</h1>
+<div data-testid="session">
+    <p>身份(principal): <span th:text="${principal}">user</span></p>
+    <p>认证类型: <span th:text="${authType}">CasAuthenticationToken</span></p>
+    <p>角色: <span th:text="${#strings.listJoin(authorities, ', ')}">ROLE_USER</span></p>
+    <form action="/logout" method="post">
+        <input type="hidden" name="_csrf"
+               th:value="${_csrf != null} ? ${_csrf.token} : ''"/>
+        <button type="submit">退出登录(含 SSO)</button>
+    </form>
+</div>
+
+<h2>CAS 释放的属性(attribute release)</h2>
+<table data-testid="attributes">
+    <tr th:each="e : ${attributes}">
+        <td th:text="${e.key}">displayName</td>
+        <td th:text="${e.value}">…</td>
+    </tr>
+</table>
+
+<h2>代理票据(PT)演示</h2>
+<p>
+    该演示以当前 PGT 向 CAS 申请访问 <code th:text="${proxyTargetService} or 'http://localhost:8085/proxy-api/echo'"></code>
+    的代理票据,随后携带 PT 出站调用本应用受保护的代理端点(链 B)。
+</p>
+<form action="/pt-call" method="post">
+    <input type="hidden" name="_csrf"
+           th:value="${_csrf != null} ? ${_csrf.token} : ''"/>
+    <button type="submit" th:disabled="${!proxyCapable}">调用下游服务(PT)</button>
+</form>
+<div th:if="${pt}" data-testid="pt-result">
+    <p>已取得的代理票据:<code th:text="${pt}">PT-XXXX</code></p>
+    <pre th:text="${ptResult}">…</pre>
+</div>
+<div th:if="${ptError}" data-testid="pt-error">
+    <p th:text="${ptError}"></p>
+</div>
+</body>
+</html>

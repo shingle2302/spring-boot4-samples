@@ -1,0 +1,111 @@
+spring:
+  application:
+    name: spring-boot4-samples
+
+  # 生产实践⑱:演示用户(仅 demo)。生产环境应改接 IdP/JWT/OAuth2 Resource Server,
+  # 密码通过环境变量注入 —— 这是把凭证留在配置文件里的最低要求
+  security:
+    user:
+      name: admin
+      password: ${SB4_ADMIN_PASSWORD:Sb4Demo!2028}
+      roles: ADMIN
+
+  # 生产实践:本地缓存(Caffeine)。容量上限 + 写后过期,本地缓存两条铁律都要配
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=200,expireAfterWrite=60s
+
+  # 新特性⑮:虚拟线程全栈启用(Tomcat 请求线程 / @Async / @Scheduled 等)
+  # Boot 4 深度整合 Loom(基线 Java 21 即可,无需 preview 参数)
+  # 注意:开启后 server.tomcat.* 的线程池参数基本退化为兜底值
+  threads:
+    virtual:
+      enabled: true
+
+  # 生产实践⑳:优雅停机(滚动发布时保护进行中的请求/长任务)
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+  # 新特性①:Spring Framework 7 原生 API 版本化
+  # 方式一(属性):解开下面的注释,并删除 ApiVersioningConfig 里的代码配置
+  # 方式二(代码):见 versioning/ApiVersioningConfig.java(当前采用,便于安全回滚)
+  mvc:
+    apiversion:
+      detect-supported: true
+      required: false
+
+  # 新特性③:GraphQL,开启 GraphiQL 开发调试页面
+  # 生产实践:关闭 graphiql,避免向外泄露 schema 与调试入口
+  graphql:
+    graphiql:
+      enabled: true
+
+  # 新特性⑯:H2 Console 独立模块 —— Boot 4 必须显式引入 spring-boot-h2console,
+  # 否则即使 classpath 上有 H2,控制台也静默不生效
+  # 生产实践:开发便利项,生产环境应移除依赖或用 profile 关闭
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  # 新特性⑫:HTTP 客户端统一配置(RestClient/RestTemplate/WebClient/@HttpExchange 都生效)
+  # 默认 factory Boot 4 起改为 JDK HttpClient
+  http:
+    client:
+      connect-timeout: 3s
+      read-timeout: 10s
+      # 更多:
+      #   redirects: follow            # follow / follow-when-possible(默认) / dont-follow
+      #   clients.imperative.factory: jdk / http-components / jetty
+      #   serviceclient.connect-timeout: 1s   # 只作用 @HttpExchange 声明式客户端
+
+  # 新特性⑩:gRPC(Boot 4.1 一等支持)
+  # 生产实践:gRPC 生产必须走 TLS(spring.grpc.server.ssl.bundle + 客户端对应配置)
+  grpc:
+    server:
+      port: 9090
+    client:
+      channel:
+        hello:
+          # demo 用的自调用通道:实际运行时指向本应用的 gRPC 端口
+          target: static://localhost:9090
+
+# 生产实践⑳:Web 服务器性能基线
+server:
+  # HTTP/2(Tomcat 支持 HTTP/1.1 → h2 升级与 TLS+ALPN)
+  http2:
+    enabled: true
+  # 响应压缩:JSON/文本超过 1KB 才压缩
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/plain,text/css
+    min-response-size: 1KB
+  # 优雅停机(配合 spring.lifecycle.timeout-per-shutdown-phase)
+  shutdown: graceful
+
+# 生产实践⑲:Actuator 生产分层管理
+# 新特性⑰ 注:SBOM 端点在 Boot 4 的 spring-boot-actuator(新增 actuate.sbom 包)
+management:
+  endpoints:
+    web:
+      exposure:
+        # 只暴露必要端点;生产按需收敛,尽量不用 "*"
+        include: health,info,metrics,cache,sbom
+  endpoint:
+    health:
+      # 配合 SecurityConfig(/actuator/** 需 ADMIN):匿名只见 UP/DOWN,管理员可看明细
+      show-details: when-authorized
+    sbom:
+      application:
+        # 指向项目自带一份 CycloneDX SBOM(真实项目由 cyclonedx-maven-plugin 生成)
+        location: classpath:sbom/cyclonedx.json
+        media-type: application/vnd.cyclonedx+json
+
+logging:
+  level:
+    org.springframework.resilience: info
+
+demo:
+  # ⑫ 的自调用地址(内嵌服务器默认端口;如改 server.port 记得同步)
+  self-base-url: http://localhost:8080

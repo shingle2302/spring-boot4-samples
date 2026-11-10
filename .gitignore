@@ -1,0 +1,18 @@
+# ---- 构建产物 ----
+target/
+
+# ---- IDE ----
+.idea/
+*.iml
+.vscode/
+
+# ---- 日志 / 临时调试产物 ----
+*.log
+nohup.out
+
+# ---- 调试期临时文件(cas 联调期间的反编译/响应 dump 辅助,不入库) ----
+/body.txt
+/secconf/
+
+# ---- OS ----
+.DS_Store
