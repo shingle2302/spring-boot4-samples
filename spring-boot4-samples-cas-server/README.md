@@ -95,10 +95,12 @@ JDK 25 运行要求见下"启动与联调")。
 
 ## 启动与联调
 
-> **JDK 要求(实施修正)**:CAS 8.0.3 官方构件全部以 **Java 25** 字节码编译(class file 69,
-> 本仓已用字节码头核实),运行本 war 需要 **JDK 25 JVM**(17/21 会抛
-> `UnsupportedClassVersionError`)。注意 Casa 日常 reactor 回归不受影响——
-> 编译与测试(`./mvnw test`)照旧用工程默认 JDK 21,仅"运行 CAS"用 25。
+> **JDK 要求**:CAS 8.0.3 官方构件全部以 **Java 25** 字节码编译(class file 69),
+> 本模块又有实现 CAS 扩展点的 Java 源码(`CasP3ProxyEndpointSecurityAutoConfiguration`、
+> `CasProductionConfigGuard`),因此**编译与运行本模块都必须用 JDK 25**。pom 内置
+> `skip-on-jdk-below-25` profile:JDK < 25 时自动跳过本模块的编译/测试,所以日常
+> `./mvnw test`(工程默认 JDK 21)整体回归不受影响(it 模块 CAS 联调按 8084 探活跳过);
+> 需要用 JDK 25 单独构建/运行本模块时才完整编译。
 
 ```bash
 # 开发:spring-boot:run(免打包;server 必须 JDK 25)
@@ -119,3 +121,114 @@ JAVA_HOME=<jdk25-home> java -Xmx1g -jar spring-boot4-samples-cas-server/target/*
 
 日常回归**不要求**本模块在场:reactor `./mvnw test` 中的 it 模块 CAS 测试按
 8084 端口探活自动跳过(见 `spring-boot4-samples-it/.../CasFullFlowIntegrationTest`)。
+
+## 生产部署(profile=production)
+
+默认配置(上面的 `application.properties`)是**演示级**:HTTP + `cas.tgc.secure=false` +
+H2 内存库 + 仓库内嵌演示密钥,只适合本地联调。**生产必须用独立 profile 启动**:
+
+```bash
+JAVA_HOME=<jdk25-home> java -jar spring-boot4-samples-cas-server/target/*.war \
+  --spring.profiles.active=production
+```
+
+`application-production.properties` 与演示配置彻底隔离,生产级能力按 **CAS 官方建议**
+逐条落地:
+
+| 维度 | 演示默认 | production profile | 官方依据 |
+|---|---|---|---|
+| 传输 | HTTP,TGC `secure=false` | **应用内 TLS**(`server.ssl.*`),TGC `Secure+HttpOnly+SameSite=LAX` | TGC Cookie 安全指南 |
+| 认证库 | H2 内存库 | **外部 DB**(`${CAS_AUTHN_DB_*}`),PostgreSQL/MySQL | — |
+| 票据库 | H2 内存库 | **外部 DB**(`${CAS_TICKET_DB_*}`),`ddl-auto=validate` + 独立加密密钥 + 连接池 sizing | JPA Ticket Registry 官方建议 |
+| 票据策略 | 默认 | TGT 2h/8h、ST 10s 一次性,显式声明便于审计 | 官方默认值 |
+| 服务注册表 | classpath 内嵌 | **外置目录**+ watcher;不导入 CAS 默认服务定义 | Service Management 官方建议 |
+| 认证安全 | 无限流 | 失败 5 次/60s 锁定 300s,防暴力破解 | CAS throttle 官方建议 |
+| 监控 | 12 个 registry 全关 | Prometheus 仅内网 IP 可访问,其余端点默认 DENY | 端点安全访问策略 |
+| 运维 | — | 优雅停机 30s;CAS overlay 必需的 Bean 覆盖开关保留 | — |
+
+### 启动前必须准备
+
+1. **TLS 证书库**(PKCS12,示例为自签,生产用 CA 证书):
+
+   ```bash
+   keytool -genkeypair -alias cas -keyalg RSA -keysize 2048 \
+     -storetype PKCS12 -keystore /etc/cas/cas.p12 -validity 365
+   ```
+
+2. **外部数据库**:认证库与票据库各建一个 schema,由 DBA 建表(票据表结构见 CAS JPA
+   模块;认证库至少含查询所用的账号表)。驱动已随 war 打包(PostgreSQL 42.7.15 /
+   MySQL Connector/J 26.10.0),通过 `CAS_AUTHN_DB_DRIVER` / `CAS_TICKET_DB_DRIVER`
+   切换(默认 PostgreSQL)。
+
+3. **服务注册表**:把 `src/main/resources/services/*.json` 中的 serviceId 正则从
+   `localhost:8085` 改为生产客户端域名,放到外置目录。
+
+4. **密钥**:生成稳定且长度正确的 Base64 密钥(长度错会导致 CAS 静默回退随机 key,
+   SLO/TGC 失效,见上文第 5 点)。**集群部署所有节点必须共用同一组 key**:
+
+   ```bash
+   openssl rand -base64 64   # TGC 加/解密、webflow 签名、票据签名
+   openssl rand -base64 16   # webflow 加密、票据加密
+   ```
+
+5. **票据库建表**:生产用 `ddl-auto=validate`,需先由 DBA 按 CAS JPA 实体建表
+   (或临时用 `CAS_TICKET_DB_DDL_AUTO=update` 首次生成后切回 validate)。官方明确警告
+   `update` 可能产生无效 DB 状态,仅建议首次引导使用。
+
+### 必填环境变量(缺失即 fail-fast)
+
+production profile 由 `CasProductionConfigGuard`(EnvironmentPostProcessor,在所有 bean
+创建前)集中校验,缺失任一项直接终止启动并列出清单,不会静默回退演示值。守卫还会
+**校验每个密钥 Base64 解码后的字节长度**(TGC 64B、webflow 16B/64B、票据 16B/64B),
+长度或格式错误同样拒绝启动 —— 这正是 CAS 官方反复强调的头号生产事故诱因。
+
+| 环境变量 | 用途 |
+|---|---|
+| `CAS_TLS_KEY_STORE` / `CAS_TLS_KEY_STORE_PASSWORD` | HTTPS 证书库路径/密码 |
+| `CAS_SERVICE_REGISTRY_DIR` | 外置服务注册表目录 |
+| `CAS_AUTHN_DB_URL` / `_USER` / `_PASSWORD` | 认证源外部 DB |
+| `CAS_TICKET_DB_URL` / `_USER` / `_PASSWORD` | 票据库外部 DB |
+| `CAS_TGC_ENCRYPTION_KEY` / `CAS_TGC_SIGNING_KEY` | TGC Cookie 密钥(Base64 64B) |
+| `CAS_WEBFLOW_ENCRYPTION_KEY` / `CAS_WEBFLOW_SIGNING_KEY` | Webflow 状态密钥(16B/64B) |
+| `CAS_TICKET_CRYPTO_ENCRYPTION_KEY` / `_SIGNING_KEY` | JPA 票据库加密密钥(16B/64B) |
+
+可选覆盖(节选):
+- 地址/TLS:`CAS_SERVER_HOST` / `CAS_SERVER_PORT`(默认 `cas.example.org:443`)、
+  `CAS_TLS_KEY_STORE_TYPE`(PKCS12)、`CAS_TLS_KEY_ALIAS`(cas)
+- Cookie:`CAS_TGC_SAME_SITE`(LAX)、`CAS_TGC_DOMAIN`、`CAS_TGC_PIN_TO_SESSION`(true)、
+  `CAS_TGC_ALLOWED_IPS`
+- DB:`CAS_AUTHN_DB_DRIVER` / `CAS_TICKET_DB_DRIVER`(PostgreSQL)、`CAS_AUTHN_DB_SQL`、
+  `CAS_TICKET_DB_DIALECT`、`CAS_TICKET_DB_DDL_AUTO`(validate)、
+  `CAS_TICKET_DB_FAIL_FAST_TIMEOUT`(30000ms)、
+  `CAS_TICKET_POOL_MIN/MAX/MAX_WAIT`(6/18/PT5S)、`CAS_AUTHN_BCRYPT_STRENGTH`(10)
+- 票据策略:`CAS_TGT_TTL`(PT2H)、`CAS_TGT_MAX_TTL`(PT8H)、`CAS_ST_TTL`(PT10S)
+- 限流:`CAS_THROTTLE_THRESHOLD`(5)、`CAS_THROTTLE_RANGE`(60)、`CAS_THROTTLE_WINDOW`(300)
+- 监控:`CAS_MONITOR_PROM_ACCESS`(IP_ADDRESS)、`CAS_MONITOR_PROM_IPS`(127.0.0.1,10.0.0.0/8)
+
+守卫逻辑有单元测试(`CasProductionConfigGuardTests`,6 个用例:演示放行、生产缺失、
+全量通过、空白值、密钥长度错误、非 Base64),用 JDK 25 运行:
+
+```bash
+JAVA_HOME=<jdk25-home> ./mvnw -f spring-boot4-samples-cas-server/pom.xml test
+```
+
+> 若改用前置反代(负载均衡)终结 TLS:关闭 `server.ssl.*`、开启
+> `server.forward-headers-strategy=framework`,`cas.server.name` 仍须是用户可见的
+> `https://` 地址,TGC `secure=true` 保持不变。
+
+### 官方依据
+
+本轮生产化逐条对照 Apereo CAS 8 官方文档(https://apereo.github.io/cas/8.0.x/):
+
+- **JPA Ticket Registry**(`ticketing/JPA-Ticket-Registry.html`):生产 `ddl-auto` 用
+  `validate`/`none` 而非 `update`;`health-query` 仅旧式 DB 需要;池 `suspension` 默认
+  关闭;DB 用户需足够权限处理 schema。
+- **Service Management**(`services/Service-Management.html`):显式确认
+  `init-from-json`/`init-default-services`,避免导入默认服务;内嵌资源时关闭 watcher;
+  保持 `index-services=true`。
+- **票据加密**:JPA registry 默认 `crypto.enabled=true`,集群所有节点必须共用同一组
+  key,否则故障转移后 SSO 失效;签名与加密应同时开启。
+- **密钥长度**:CAS 反复警告长度不符会静默回退随机 key(表现为 TGC 解不开、SLO 失效),
+  故守卫增加 Base64 解码后字节长度校验。
+- **端点安全**:`cas.monitor.endpoints.endpoint.[key].access` 默认 `DENY`,支持
+  `ANONYMOUS`/`AUTHENTICATED`/`IP_ADDRESS` 等;本配置按最小权限放行。

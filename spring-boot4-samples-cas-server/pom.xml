@@ -188,6 +188,20 @@
             <artifactId>h2</artifactId>
         </dependency>
 
+        <!-- 生产 profile(application-production.properties)的外部 DB 驱动:
+             版本由 Boot 4.2.1 BOM 管理(PostgreSQL 42.7.15 / MySQL Connector/J 26.10.0)。
+             runtime scope:演示默认仍走 H2,只有 production 且配置了外部 DB 时才加载。 -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- 内嵌 servlet 容器:central 的 cas-server-webapp 是"外部 Tomcat 部署"用的通用 war,
              不带任何 ServletWebServerFactory;要以 java -jar(exec war)跑 CAS 必须自带容器。
              版本由 Boot 4.1.2 父 POM 管理 = Tomcat 11.x(Servlet 6.1),与 CAS 8 选型一致。
@@ -198,6 +212,20 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-tomcat</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- 生产配置守卫的单元测试(纯逻辑,不启动 CAS 上下文)。
+             同样排除 starter-logging:维持 CAS 的 log4j2 单链,避免 log4j-to-slf4j 反向桥冲突。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.boot</groupId>
@@ -229,4 +257,22 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- CAS 8.0.3 构件为 Java 25 字节码(class file 69),本模块任何 Java 源码
+             (CasP3ProxyEndpointSecurityAutoConfiguration / CasProductionConfigGuard)
+             都必须用 JDK 25 编译。日常工程回归用 JDK 21 且不需要 CAS 在场(it 模块的
+             CAS 联调按 8084 探活自动跳过),因此在 JDK < 25 时跳过本模块编译与测试,
+             与"日常 ./mvnw test 不依赖 CAS"的约定一致;JDK 25 时完整构建。 -->
+        <profile>
+            <id>skip-on-jdk-below-25</id>
+            <activation>
+                <jdk>[1.8,25)</jdk>
+            </activation>
+            <properties>
+                <maven.main.skip>true</maven.main.skip>
+                <maven.test.skip>true</maven.test.skip>
+            </properties>
+        </profile>
+    </profiles>
 </project>
