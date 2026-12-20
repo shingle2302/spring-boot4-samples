@@ -1,0 +1,38 @@
+/*
+ * 自定义主题全局样式:覆盖 CAS 官方默认外观。
+ * 官方 cas-theme-default.properties 的 cas.standard.css.file 默认包含 /css/custom.css,
+ * 因此本文件在登录页、登录成功页(casGenericSuccessView)、退出确认页等所有视图都会加载,
+ * 用来全局去除官方岩石背景图(定义在 fragments/header.html 的 --bg-image)。
+ */
+.bgimage {
+    background-image: none !important;
+}
+
+body, html {
+    background:
+        radial-gradient(1000px 560px at 8% -12%, rgba(129, 140, 248, .25), transparent 60%),
+        radial-gradient(820px 520px at 102% 112%, rgba(192, 132, 252, .22), transparent 58%),
+        linear-gradient(135deg, #f5f7ff 0%, #e9edff 46%, #f7f0ff 100%) !important;
+    background-attachment: fixed;
+}
+
+/* 隐藏 CAS 官方顶栏/抽屉/页脚(自定义主题自包含,所有视图生效) */
+#app-bar, .mdc-drawer, .mdc-drawer-scrim, .cas-skip-link, #casFooter {
+    display: none !important;
+}
+
+/* 官方布局包裹层仍带顶栏占位内边距(mdc-top-app-bar--fixed-adjust = 64px),一并清零 */
+.mdc-top-app-bar--fixed-adjust,
+.cas-top-app-bar--fixed-adjust {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+
+main#main-content {
+    padding: 24px 16px !important;
+}
+
+.fade-in {
+    opacity: 1 !important;
+    animation: none !important;
+}

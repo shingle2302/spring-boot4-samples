@@ -1,0 +1,878 @@
+/*
+ * Spring Boot Samples · 统一身份认证
+ * 登录页(casLoginView)与登录成功页(casGenericSuccessView)共用主题样式。
+ *
+ * 布局要点:不要把 body 设为 flex —— CAS layout 里的 main 会变成按内容收缩的 flex 项,
+ * 导致卡片宽度随提示文字长度变化(切换页签"整窗抖动")。这里让 main#main-content 撑满视口
+ * 并作为居中容器,卡片宽度只由 max-width 决定,与内容无关。
+ */
+
+:root {
+    --sb4-brand: #4f46e5;
+    --sb4-brand-dark: #3730a3;
+    --sb4-brand-light: #818cf8;
+    --sb4-brand-soft: #eef2ff;
+    --sb4-ink: #0f172a;
+    --sb4-ink-2: #334155;
+    --sb4-muted: #64748b;
+    --sb4-faint: #94a3b8;
+    --sb4-line: #e2e8f0;
+    --sb4-line-soft: #eef2f7;
+    --sb4-surface: #ffffff;
+    --sb4-panel-soft: #f8fafc;
+    --sb4-success: #059669;
+    --sb4-danger: #b91c1c;
+    --sb4-radius-xl: 24px;
+    --sb4-radius-lg: 14px;
+    --sb4-radius-md: 11px;
+}
+
+.sb4-shell, .sb4-shell *, .sb4-shell *::before, .sb4-shell *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--sb4-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+/* 官方布局包裹层:清理顶栏占位与固定高度,让 main 正好铺满视口 */
+body > .fade-in.mdc-drawer-app-content {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+
+/* CAS 布局容器:撑满视口并垂直居中,宽度不随内部文字变化 */
+body main#main-content {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 100vh;
+    margin: 0 !important;
+    padding: 28px 20px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+/* ============ 卡片外壳 ============ */
+.sb4-shell {
+    width: 100%;
+    max-width: 920px;
+    min-height: 560px;
+    display: grid;
+    grid-template-columns: 42% minmax(0, 58%);
+    background: var(--sb4-surface);
+    border: 1px solid rgba(226, 232, 240, .75);
+    border-radius: var(--sb4-radius-xl);
+    overflow: hidden;
+    box-shadow:
+        0 1px 2px rgba(15, 23, 42, .04),
+        0 18px 40px rgba(15, 23, 42, .07),
+        0 48px 100px -32px rgba(79, 70, 229, .35);
+}
+
+/* ============ 左侧品牌区 ============ */
+.sb4-brand {
+    position: relative;
+    overflow: hidden;
+    padding: 36px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+    color: #fff;
+    background: linear-gradient(158deg, #312e81 0%, #4338ca 46%, #6d28d9 100%);
+}
+
+.sb4-brand::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(340px 240px at 112% -8%, rgba(255, 255, 255, .20), transparent 62%),
+        radial-gradient(300px 240px at -24% 112%, rgba(56, 189, 248, .20), transparent 62%);
+}
+
+.sb4-brand::after {
+    content: "";
+    position: absolute;
+    right: -170px;
+    bottom: -190px;
+    width: 380px;
+    height: 380px;
+    border-radius: 50%;
+    pointer-events: none;
+    border: 1px solid rgba(255, 255, 255, .14);
+    box-shadow:
+        0 0 0 42px rgba(255, 255, 255, .045),
+        0 0 0 96px rgba(255, 255, 255, .03);
+}
+
+.sb4-brand > * {
+    position: relative;
+    z-index: 1;
+}
+
+.sb4-shell .sb4-lockup {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sb4-shell .sb4-logo {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    color: #fff;
+    background: rgba(255, 255, 255, .14);
+    border: 1px solid rgba(255, 255, 255, .28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+    backdrop-filter: blur(8px);
+}
+
+.sb4-shell .sb4-logo svg {
+    width: 24px;
+    height: 24px;
+}
+
+.sb4-shell .sb4-brand-name {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: .2px;
+    line-height: 1.3;
+}
+
+.sb4-shell .sb4-brand-sub {
+    margin-top: 2px;
+    font-size: 12px;
+    letter-spacing: .6px;
+    color: rgba(255, 255, 255, .72);
+}
+
+.sb4-shell .sb4-hero h2 {
+    margin: 0 0 12px;
+    font-size: 26px;
+    line-height: 1.32;
+    font-weight: 800;
+    letter-spacing: .4px;
+}
+
+/* 主标题按语义分为两行(4+6 / 4+4),窄品牌区下不发生意外断行 */
+.sb4-shell .sb4-hero h2 span {
+    display: block;
+    white-space: nowrap;
+}
+
+.sb4-shell .sb4-hero p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.75;
+    color: rgba(255, 255, 255, .78);
+}
+
+.sb4-shell .sb4-perks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sb4-shell .sb4-perks li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, .9);
+}
+
+.sb4-shell .sb4-perk-ico {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: #e0e7ff;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .14);
+}
+
+.sb4-shell .sb4-perk-ico svg {
+    width: 15px;
+    height: 15px;
+}
+
+.sb4-shell .sb4-brand-foot {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    letter-spacing: .4px;
+    color: rgba(255, 255, 255, .55);
+}
+
+.sb4-shell .sb4-brand-foot em {
+    font-style: normal;
+    opacity: .5;
+}
+
+/* ============ 右侧内容区 ============ */
+.sb4-shell .sb4-panel {
+    min-width: 0;
+    padding: 40px 40px 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.sb4-shell .sb4-eyebrow {
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--sb4-brand);
+}
+
+.sb4-shell .sb4-panel h1 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: -.4px;
+    color: var(--sb4-ink);
+}
+
+.sb4-shell .sb4-lead {
+    margin: 0 0 24px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--sb4-muted);
+}
+
+.sb4-shell .sb4-lead strong {
+    color: var(--sb4-brand);
+    font-weight: 700;
+}
+
+/* ============ 登录方式页签 ============ */
+.sb4-shell .sb4-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 20px;
+    background: #f1f5f9;
+    border: 1px solid var(--sb4-line);
+    border-radius: 12px;
+}
+
+.sb4-shell .sb4-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 6px;
+    margin: 0;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--sb4-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.sb4-shell .sb4-tab svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    opacity: .85;
+}
+
+.sb4-shell .sb4-tab:hover {
+    color: var(--sb4-brand);
+}
+
+.sb4-shell .sb4-tab.active {
+    color: var(--sb4-brand);
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 10px rgba(15, 23, 42, .06);
+}
+
+.sb4-shell .sb4-tab:focus-visible {
+    outline: 2px solid var(--sb4-brand-light);
+    outline-offset: 2px;
+}
+
+/* 页签面板:只做透明度过渡,高度恒定 */
+.sb4-shell .sb4-pane {
+    display: none;
+}
+
+.sb4-shell .sb4-pane.active {
+    display: block;
+    animation: sb4Fade .16s ease-out;
+}
+
+@keyframes sb4Fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ============ 输入框 ============ */
+.sb4-shell .sb4-field {
+    margin-bottom: 16px;
+}
+
+.sb4-shell .sb4-field label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--sb4-ink-2);
+}
+
+.sb4-shell .sb4-input {
+    position: relative;
+}
+
+.sb4-shell .sb4-leading {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sb4-faint);
+    pointer-events: none;
+}
+
+.sb4-shell .sb4-leading svg {
+    width: 17px;
+    height: 17px;
+}
+
+.sb4-shell .sb4-input input {
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin: 0;
+    padding: 0 14px 0 40px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--sb4-ink);
+    background: #fff;
+    border: 1px solid var(--sb4-line);
+    border-radius: var(--sb4-radius-md);
+    outline: none;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.sb4-shell .sb4-input input::placeholder {
+    color: #a8b3c4;
+}
+
+.sb4-shell .sb4-input input:hover {
+    border-color: #cbd5e1;
+}
+
+.sb4-shell .sb4-input input:focus {
+    border-color: var(--sb4-brand-light);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, .12);
+}
+
+.sb4-shell .sb4-input input#password {
+    padding-right: 46px;
+}
+
+.sb4-shell .sb4-eye {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sb4-faint);
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: color .16s ease, background .16s ease;
+}
+
+.sb4-shell .sb4-eye:hover {
+    color: var(--sb4-brand);
+    background: rgba(79, 70, 229, .08);
+}
+
+.sb4-shell .sb4-eye svg {
+    width: 17px;
+    height: 17px;
+}
+
+.sb4-shell .sb4-eye .icon-eye-off {
+    display: none;
+}
+
+.sb4-shell .sb4-eye.is-on .icon-eye {
+    display: none;
+}
+
+.sb4-shell .sb4-eye.is-on .icon-eye-off {
+    display: block;
+}
+
+/* ============ 提示条(错误 / 校验) ============ */
+.sb4-shell .sb4-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--sb4-danger);
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: var(--sb4-radius-md);
+}
+
+.sb4-shell .sb4-alert svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin-top: 1px;
+}
+
+/* ============ 按钮 ============ */
+.sb4-shell .sb4-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 22px;
+    margin: 0;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: .4px;
+    color: #fff !important;
+    text-decoration: none !important;
+    background: linear-gradient(135deg, var(--sb4-brand) 0%, var(--sb4-brand-dark) 100%);
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow:
+        0 1px 2px rgba(49, 46, 129, .2),
+        0 10px 22px -6px rgba(79, 70, 229, .5);
+    transition: transform .16s ease, box-shadow .16s ease;
+}
+
+.sb4-shell .sb4-btn:link,
+.sb4-shell .sb4-btn:visited,
+.sb4-shell .sb4-btn:hover,
+.sb4-shell .sb4-btn:active,
+.sb4-shell .sb4-btn:focus {
+    color: #fff !important;
+    text-decoration: none !important;
+}
+
+.sb4-shell .sb4-btn:hover {
+    transform: translateY(-1px);
+    box-shadow:
+        0 2px 4px rgba(49, 46, 129, .2),
+        0 14px 28px -6px rgba(79, 70, 229, .55);
+}
+
+.sb4-shell .sb4-btn:active {
+    transform: translateY(0);
+}
+
+.sb4-shell .sb4-btn:focus-visible {
+    outline: 2px solid var(--sb4-brand-light);
+    outline-offset: 2px;
+}
+
+.sb4-shell .sb4-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+.sb4-shell .sb4-btn-primary {
+    width: 100%;
+}
+
+/* ============ 演示凭据条(固定高度,切换页签不改变布局) ============ */
+.sb4-shell .sb4-demo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    margin-top: 16px;
+    padding: 0 8px 0 12px;
+    overflow: hidden;
+    font-size: 11.5px;
+    color: var(--sb4-muted);
+    background: var(--sb4-panel-soft);
+    border: 1px solid var(--sb4-line);
+    border-radius: var(--sb4-radius-md);
+}
+
+.sb4-shell .sb4-demo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    font-weight: 600;
+    color: #475569;
+}
+
+.sb4-shell .sb4-demo-badge svg {
+    width: 13px;
+    height: 13px;
+    color: var(--sb4-brand);
+}
+
+.sb4-shell .sb4-demo-item {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.sb4-shell .sb4-demo-item.active {
+    display: inline-flex;
+}
+
+.sb4-shell .sb4-demo code {
+    padding: 1px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: #4338ca;
+    background: var(--sb4-brand-soft);
+    border-radius: 5px;
+}
+
+.sb4-shell .sb4-fill {
+    margin-left: auto;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--sb4-brand);
+    background: #fff;
+    border: 1px solid #c7d2fe;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.sb4-shell .sb4-fill:hover {
+    background: var(--sb4-brand-soft);
+    border-color: #a5b4fc;
+}
+
+.sb4-shell .sb4-fill svg {
+    width: 13px;
+    height: 13px;
+}
+
+.sb4-shell .sb4-fill.done {
+    color: var(--sb4-success);
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+}
+
+/* ============ 登录成功页 ============ */
+.sb4-shell .sb4-success-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.sb4-shell .sb4-success-icon {
+    width: 52px;
+    height: 52px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #047857;
+    background: linear-gradient(145deg, #d1fae5, #a7f3d0);
+    border: 1px solid #6ee7b7;
+    border-radius: 16px;
+    box-shadow: 0 8px 18px -8px rgba(5, 150, 105, .5);
+}
+
+.sb4-shell .sb4-success-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.sb4-shell .sb4-success-head .sb4-eyebrow {
+    margin-bottom: 4px;
+    color: var(--sb4-success);
+}
+
+.sb4-shell .sb4-success-head h1 {
+    margin: 0;
+}
+
+.sb4-shell .sb4-section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.sb4-shell .sb4-section-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .2px;
+    color: var(--sb4-ink-2);
+}
+
+.sb4-shell .sb4-section-desc {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--sb4-faint);
+}
+
+.sb4-shell .sb4-count {
+    flex: none;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #4338ca;
+    background: var(--sb4-brand-soft);
+    border: 1px solid #e0e7ff;
+    border-radius: 999px;
+}
+
+.sb4-shell .sb4-attr-card {
+    margin-bottom: 22px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--sb4-line);
+    border-radius: var(--sb4-radius-lg);
+}
+
+.sb4-shell .sb4-attr-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.sb4-shell .sb4-attr-table tr + tr th,
+.sb4-shell .sb4-attr-table tr + tr td {
+    border-top: 1px solid var(--sb4-line-soft);
+}
+
+.sb4-shell .sb4-attr-table tbody tr:hover {
+    background: #fafbff;
+}
+
+.sb4-shell .sb4-attr-table th {
+    width: 46%;
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: middle;
+    font-weight: 600;
+    background: #fcfdff;
+}
+
+.sb4-shell .sb4-attr-inner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.sb4-shell .sb4-attr-ico {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sb4-brand);
+    background: var(--sb4-brand-soft);
+    border: 1px solid #e0e7ff;
+    border-radius: 8px;
+}
+
+.sb4-shell .sb4-attr-ico svg {
+    width: 14px;
+    height: 14px;
+}
+
+.sb4-shell .sb4-attr-table th code {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.sb4-shell .sb4-attr-table td {
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sb4-ink);
+    word-break: break-word;
+}
+
+.sb4-shell .sb4-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.sb4-shell .sb4-actions .sb4-btn {
+    width: auto;
+}
+
+.sb4-shell .sb4-action-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--sb4-faint);
+}
+
+.sb4-shell .sb4-action-note svg {
+    width: 13px;
+    height: 13px;
+    flex: none;
+}
+
+/* ============ 响应式 ============ */
+@media (max-width: 840px) {
+    body main#main-content {
+        align-items: flex-start;
+    }
+
+    .sb4-shell {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+        min-height: 0;
+    }
+
+    .sb4-shell .sb4-brand {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 20px 22px;
+        gap: 0;
+    }
+
+    .sb4-shell .sb4-brand .sb4-hero,
+    .sb4-shell .sb4-brand .sb4-perks,
+    .sb4-shell .sb4-brand .sb4-brand-foot {
+        display: none;
+    }
+
+    .sb4-shell .sb4-panel {
+        padding: 26px 22px 24px;
+    }
+}
+
+@media (max-width: 560px) {
+    /* 窄屏:凭据条固定两行高度,隐藏"演示"徽标与填入文字,内容仍不挤压 */
+    .sb4-shell .sb4-demo {
+        height: 62px;
+        padding: 0 6px 0 12px;
+        gap: 4px;
+    }
+
+    .sb4-shell .sb4-demo-badge {
+        display: none;
+    }
+
+    .sb4-shell .sb4-demo-item {
+        flex-wrap: wrap;
+        row-gap: 2px;
+        white-space: normal;
+    }
+
+    .sb4-shell .sb4-fill {
+        padding: 0 8px;
+    }
+
+    .sb4-shell .sb4-fill-text {
+        display: none;
+    }
+}
+
+@media (max-width: 420px) {
+    body main#main-content {
+        padding: 16px 12px !important;
+    }
+
+    .sb4-shell .sb4-brand {
+        padding: 16px 18px;
+    }
+
+    .sb4-shell .sb4-panel {
+        padding: 22px 16px 20px;
+    }
+
+    .sb4-shell .sb4-panel h1 {
+        font-size: 23px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sb4-shell *,
+    .sb4-shell *::before,
+    .sb4-shell *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

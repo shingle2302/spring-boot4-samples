@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+
+<head>
+    <title>统一身份认证 · 登录成功</title>
+    <link rel="stylesheet" th:href="@{/css/sb4-auth.css}"/>
+</head>
+
+<body>
+<div layout:fragment="content" class="sb4-shell" th:with="attrs=${authentication.principal.attributes}">
+    <!-- 左侧品牌区 -->
+    <aside class="sb4-brand">
+        <div class="sb4-lockup">
+            <span class="sb4-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3 5 6v5c0 4.4 3 7.7 7 9 4-1.3 7-4.6 7-9V6l-7-3Z"/>
+                    <path d="m9 11.6 2.1 2.1 4.1-4.4"/>
+                </svg>
+            </span>
+            <div>
+                <div class="sb4-brand-name">Spring Boot Samples</div>
+                <div class="sb4-brand-sub">统一身份认证</div>
+            </div>
+        </div>
+
+        <div class="sb4-hero">
+            <h2><span>认证成功</span><span>安心通行</span></h2>
+            <p>本次会话已经建立，现在可直接访问所有已接入单点登录的业务系统，无需再次输入密码。</p>
+        </div>
+
+        <ul class="sb4-perks">
+            <li>
+                <span class="sb4-perk-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/>
+                        <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>
+                    </svg>
+                </span>
+                <span>会话已建立 · HTTPS 全程加密保护</span>
+            </li>
+            <li>
+                <span class="sb4-perk-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3.5 11.5V4.5a1 1 0 0 1 1-1h7l9 9-8 8-9-9Z"/>
+                        <circle cx="8" cy="8" r="1.2"/>
+                    </svg>
+                </span>
+                <span>属性已释放 · 仅向已注册应用提供</span>
+            </li>
+            <li>
+                <span class="sb4-perk-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9"/>
+                        <path d="m16 8 4 4-4 4"/>
+                        <path d="M20 12H9"/>
+                    </svg>
+                </span>
+                <span>退出即注销 · 同步结束所有应用会话</span>
+            </li>
+        </ul>
+
+        <div class="sb4-brand-foot">Apereo CAS 8.1<em>·</em>Spring Boot 4</div>
+    </aside>
+
+    <!-- 右侧成功信息与属性 -->
+    <section class="sb4-panel">
+        <div class="sb4-success-head">
+            <span class="sb4-success-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3 5 6v5c0 4.4 3 7.7 7 9 4-1.3 7-4.6 7-9V6l-7-3Z"/>
+                    <path d="m9 11.6 2.1 2.1 4.1-4.4"/>
+                </svg>
+            </span>
+            <div>
+                <div class="sb4-eyebrow">Authenticated</div>
+                <h1 th:text="#{screen.success.header}">登录成功</h1>
+            </div>
+        </div>
+        <p class="sb4-lead">
+            欢迎回来，<strong th:text="${authentication.principal.id}">casdemo</strong>。您已通过统一身份认证，可直接访问已接入单点登录的业务系统。
+        </p>
+
+        <div th:if="${attrs != null and !attrs.isEmpty()}">
+            <div class="sb4-section-head">
+                <div>
+                    <div class="sb4-section-title">身份属性</div>
+                    <div class="sb4-section-desc">本次认证释放给客户端应用的身份信息</div>
+                </div>
+                <span class="sb4-count" th:text="${attrs.size()} + ' 项'">4 项</span>
+            </div>
+            <div class="sb4-attr-card">
+                <table class="sb4-attr-table">
+                    <tbody>
+                    <!-- 服务端属性 Map 按字母序渲染(username 会落到最后),这里固定把 username 放第一行 -->
+                    <tr th:if="${attrs.containsKey('username')}" th:with="uv=${attrs.get('username')}">
+                        <th scope="row">
+                            <span class="sb4-attr-inner">
+                                <span class="sb4-attr-ico" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                         stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="8" r="3.2"/>
+                                        <path d="M5 19.5c.8-3.2 3.5-5 7-5s6.2 1.8 7 5"/>
+                                    </svg>
+                                </span>
+                                <code>username</code>
+                            </span>
+                        </th>
+                        <td th:text="${uv instanceof T(java.lang.Iterable)
+                                ? #strings.listJoin(#lists.toList(uv), ', ')
+                                : #strings.toString(uv)}">casdemo</td>
+                    </tr>
+                    <tr th:each="attr : ${attrs}" th:if="${attr.key != 'username'}">
+                        <th scope="row">
+                            <span class="sb4-attr-inner">
+                                <span class="sb4-attr-ico" aria-hidden="true">
+                                    <svg th:if="${attr.key == 'email'}" viewBox="0 0 24 24" fill="none"
+                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/>
+                                        <path d="m4.5 7 7.5 5.5L19.5 7"/>
+                                    </svg>
+                                    <svg th:if="${attr.key == 'phone'}" viewBox="0 0 24 24" fill="none"
+                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <rect x="7" y="3" width="10" height="18" rx="2.5"/>
+                                        <path d="M11 17.5h2"/>
+                                    </svg>
+                                    <svg th:if="${attr.key == 'displayName'}" viewBox="0 0 24 24" fill="none"
+                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <rect x="3.5" y="5" width="17" height="14" rx="2.5"/>
+                                        <circle cx="9" cy="11" r="1.8"/>
+                                        <path d="M6.5 15.5c.5-1.3 1.4-2 2.5-2s2 .7 2.5 2"/>
+                                        <path d="M14 10h3.5"/>
+                                        <path d="M14 13.5h3"/>
+                                    </svg>
+                                    <svg th:if="${attr.key != 'email' and attr.key != 'phone' and attr.key != 'displayName'}"
+                                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                         stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3.5 11.5V4.5a1 1 0 0 1 1-1h7l9 9-8 8-9-9Z"/>
+                                        <circle cx="8" cy="8" r="1.2"/>
+                                    </svg>
+                                </span>
+                                <code th:text="${attr.key}">displayName</code>
+                            </span>
+                        </th>
+                        <td th:text="${attr.value instanceof T(java.lang.Iterable)
+                                ? #strings.listJoin(#lists.toList(attr.value), ', ')
+                                : #strings.toString(attr.value)}">样例用户</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="sb4-actions">
+            <a class="sb4-btn" th:href="@{/logout}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9"/>
+                    <path d="m16 8 4 4-4 4"/>
+                    <path d="M20 12H9"/>
+                </svg>
+                <span>退出登录</span>
+            </a>
+            <span class="sb4-action-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3 5 6v5c0 4.4 3 7.7 7 9 4-1.3 7-4.6 7-9V6l-7-3Z"/>
+                </svg>
+                退出后将返回登录页，并同步注销已接入应用
+            </span>
+        </div>
+    </section>
+</div>
+</body>
+
+</html>

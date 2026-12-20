@@ -17,6 +17,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -75,6 +76,12 @@ class CasFullFlowIntegrationTest {
 
     @Test
     void fullSsoFlowWithAttributeReleaseProxyTicketAndSlo() throws Exception {
+        // 0) 服务器根路径应重定向到 CAS 登录页(8084 根路径不在 /cas 上下文内,由 Tomcat Valve 拦截)
+        ItHttp.Resp root = browser.get("https://localhost:8084/");
+        assertEquals(302, root.status(), "根路径应重定向到登录页:" + root.status());
+        assertNotNull(root.location(), "根路径重定向应带 Location");
+        assertTrue(root.location().endsWith("/cas/login"), "根路径应跳到 /cas/login:" + root.location());
+
         // 1) 匿名首页 → CAS 登录页
         ItHttp.Resp entry = browser.get(CLIENT + "/");
         assertEquals(302, entry.status(), "匿名访问应被入口点重定向");
@@ -103,6 +110,16 @@ class CasFullFlowIntegrationTest {
         assertTrue(home.body().contains("displayName") && home.body().contains("样例用户"),
                 "属性释放应包含 displayName→样例用户:" + home.body());
         assertTrue(home.body().contains("email"), "属性释放应包含 email:" + home.body());
+        assertTrue(home.body().contains("username") && home.body().contains("casdemo"),
+                "属性释放应包含 username→casdemo:" + home.body());
+        assertTrue(home.body().contains("phone") && home.body().contains("13800138000"),
+                "属性释放应包含 phone→13800138000:" + home.body());
+        assertFalse(home.body().contains("password") || home.body().contains("$2a$"),
+                "密码哈希绝不能释放给客户端:" + home.body());
+        int usernameRow = home.body().indexOf("<td>username</td>");
+        int displayNameRow = home.body().indexOf("<td>displayName</td>");
+        assertTrue(usernameRow >= 0 && displayNameRow > usernameRow,
+                "cas-client 属性表 username 应排在第一行:" + home.body());
 
         // 5) PT 演示:复用登录页会话与 CSRF,提交 /pt-call(PGT 已在 ST 验证时经 /callback.pgt 登记)
         ItHttp.Resp ptResp = browser.postForm(CLIENT + "/pt-call",
@@ -118,7 +135,11 @@ class CasFullFlowIntegrationTest {
 
         // 7) SLO:去 CAS 登出,客户端会话应被 CAS 推送摧毁(后台 logoutRequest,允许小窗口时间)
         ItHttp.Resp loggedOut = browser.get(CAS + "/logout");
-        assertEquals(200, loggedOut.status(), "CAS 登出页应可达:" + loggedOut.status());
+        // cas.logout.redirect-url 配置后,登出完成即 302 跳回登录页(不再停在注销成功页)
+        assertEquals(302, loggedOut.status(), "退出后应重定向到登录页:" + loggedOut.status());
+        assertNotNull(loggedOut.location(), "退出重定向应带 Location");
+        assertTrue(loggedOut.location().endsWith("/cas/login"), "退出后应跳到 /cas/login:" + loggedOut.location());
+        assertEquals(200, browser.get(loggedOut.location()).status(), "退出后登录页应可达");
         boolean sessionDestroyed = false;
         for (int attempt = 0; attempt < 10 && !sessionDestroyed; attempt++) {
             ItHttp.Resp after = browser.get(CLIENT + "/");

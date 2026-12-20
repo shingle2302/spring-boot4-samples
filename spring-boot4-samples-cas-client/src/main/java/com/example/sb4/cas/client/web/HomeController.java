@@ -15,6 +15,7 @@ import org.springframework.web.client.RestClient;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -60,13 +61,26 @@ public class HomeController {
         return "cas-home";
     }
 
-    /** 释放属性一览:优先断言 principal 携带的属性(cas-client 4.x 的断言级 map 恒为空)。 */
+    /**
+     * 释放属性一览:优先断言 principal 携带的属性(cas-client 4.x 的断言级 map 恒为空)。
+     * 断言里的属性经 XML 解析重建后按 key 排序(username 会落到最后),这里统一把 username 提到第一行。
+     */
     private static Map<String, Object> attributesOf(CasAuthenticationToken cas) {
-        if (cas.getAssertion().getPrincipal() instanceof AttributePrincipal ap
-                && !ap.getAttributes().isEmpty()) {
-            return ap.getAttributes();
+        Map<String, Object> source = cas.getAssertion().getPrincipal() instanceof AttributePrincipal ap
+                && !ap.getAttributes().isEmpty()
+                ? ap.getAttributes()
+                : cas.getAssertion().getAttributes();
+        if (source == null || source.size() < 2 || !source.containsKey("username")) {
+            return source == null ? Map.of() : source;
         }
-        return cas.getAssertion().getAttributes();
+        Map<String, Object> ordered = new LinkedHashMap<>();
+        ordered.put("username", source.get("username"));
+        source.forEach((k, v) -> {
+            if (!"username".equals(k)) {
+                ordered.put(k, v);
+            }
+        });
+        return ordered;
     }
 
     /**

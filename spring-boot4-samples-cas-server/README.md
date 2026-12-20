@@ -38,15 +38,78 @@
 | `services/*.json` | CAS 服务注册表:8085 客户端的 service 正则、属性释放(ReturnAll)、代理策略(PT 目标限制 8085) |
 | `sql/accounts.sql` | H2 认证库幂等建表 + 种子账号(BCrypt) |
 | `META-INF/spring.factories` | 生产配置守卫 `CasProductionConfigGuard` 注册(EnvironmentPostProcessor) |
+| `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` | `RootRedirectConfig` 注册(根路径 `/` → `/cas/login`) |
+| `static/css/custom.css` | 全局主题样式:去岩石背景、隐藏官方顶栏/页脚与顶栏 64px 占位(所有视图生效) |
+| `static/css/sb4-auth.css` | 登录页与登录成功页共用的品牌主题样式(卡片、页签、输入框、属性表、响应式) |
+| `templates/cas-theme-custom/login/casLoginView.html` | 自定义登录页主题(品牌化 UI,演示默认启用) |
+| `templates/cas-theme-custom/login/casGenericSuccessView.html` | 自定义登录成功页主题(属性表 username 置顶) |
+
+### 自定义登录页主题
+
+演示默认启用自定义主题 `cas-theme-custom`(`cas.theme.default-theme-name`),登录页是品牌化的
+`Spring Boot Samples SSO` 页面(左侧紫色品牌区 + 右侧表单,浅色渐变背景),不再是 CAS 官方默认样式。
+
+**三种登录方式(账号 / 手机号 / 邮箱)**:登录页顶部三个页签切换,每个页签一个输入框。"账号"页签
+的输入框就是 webflow 的 `username` 字段本身(`id="username" th:field="*{username}"`,同官方表单
+契约,登录失败重渲染时自动回显并切到匹配页签);手机号/邮箱页签提交前由 JS 把标识写入该 `username`
+输入框。后端 SQL 用 `WHERE ? IN (username, email, phone)` 单参数同时匹配三列,principal 即用户
+输入的标识;`principal-attribute-list` 释放 `username`/`displayName`/`email`/`phone` 四个属性
+(`displayName` 由 `display_name` 列映射而来),客户端(cas-client)同样能拿到这四个属性。
+三种标识均指向同一账号(见下表),密码通用。**`password` 列只用于 CAS 服务端 BCrypt 校验
+(`field-password=password`),属于凭据哈希,永远不会作为属性释放给客户端。**
+
+**根路径与退出跳转**:
+
+- 访问 `https://localhost:8084/` 直接 302 到 `/cas/login`。CAS 的 `context-path=/cas`,根路径 `/`
+  不在 DispatcherServlet 映射范围内(会被 Tomcat 直接 404),故用 Tomcat **Engine 级 Valve**
+  (`RootRedirectConfig`,经 `AutoConfiguration.imports` 注册——`CasWebApplication` 只扫描
+  `org.apereo.cas.web` 包)在路由前拦截 `/` 重定向。
+- 登录成功页(`casGenericSuccessView`)改为品牌化主题页,展示 principal 与释放的属性表,并提供"退出登录"按钮。
+- 退出登录(CAS `/logout`)通过 `cas.logout.redirect-url=${cas.server.prefix}/login` 302 跳回登录页,
+  不再停留在 CAS 默认的注销成功页。
+- **属性顺序**:CAS principal 属性 Map 按字母序渲染,`username` 会落到最后。成功页模板里固定把
+  `username` 置为第一行;cas-client 首页在 `HomeController` 中用 LinkedHashMap 重排同样置顶。
+- **页面布局(防抖动)**:登录/成功页共用 `static/css/sb4-auth.css`。注意**不要把 `body` 设为 flex**:
+  CAS layout 的 `main` 会因此变成按内容收缩的 flex 项,卡片宽度随演示提示文字长度变化,切换页签时整卡
+  横向抖动。正确做法是让 `body main#main-content` 撑满视口并做居中容器,卡片宽度只由 `max-width`
+  决定;演示凭据条固定高度,页签仅做透明度过渡。另外官方包裹层 `.mdc-top-app-bar--fixed-adjust` 的
+  64px 顶栏占位需在 `custom.css` 里清零。
+- **登录交互增强**:页签支持键盘左右方向键切换;密码框有显示/隐藏切换;演示凭据条支持"填入"一键填充
+  当前页签的演示凭据;前端校验错误用页内提示条展示(不再 `alert`)。
+
+CAS 8 主题机制与本仓库踩坑(均有实测证据):
+
+- **模板路径**:主题模板放 `templates/<theme-name>/<视图名>`。登录视图名是 `login/casLoginView`
+  (见 `CasWebflowConstants`),故根目录必须是 `templates/cas-theme-custom/login/casLoginView.html`——
+  少一层 `login/` 则 `themeClassLoaderTemplateResolver`(prefix=`templates/%s/`)找不到,静默回退官方模板。
+- **表单契约**:自定义 `<form th:object="${credential}" action="login">` 必须保留
+  `username`/`password`(`th:field`)与隐藏字段 `execution`(`${flowExecutionKey}`)、
+  `_eventId=submit`,否则 webflow 提交被拒。
+- **错误提示**:`#fields.hasErrors('*')` 必须放在 `<form th:object>` 作用域**内**,否则抛
+  `TemplateProcessingException: Could not bind form errors using expression "*"`,表单整段渲染失败。
+- **交互脚本必须放在 `layout:fragment="content"` 内部**:`layout:decorate` 只注入 fragment 内容,
+  写在 fragment 外的 `<script>` 会被 Layout Dialect 丢弃——页签点击无反应就是踩了这个坑(最终 HTML
+  里根本搜不到脚本)。
+- **覆盖官方外观**:官方岩石背景 `--bg-image` 定义在 `fragments/header.html` 的内联样式里,`.bgimage`
+  应用它。模板内联 `<style>` 只对单个视图(如登录页)生效——登录成功页(`casGenericSuccessView`)、
+  退出页仍会露出岩石背景。正解是放到**全局加载的 CSS**:`cas-theme-default.properties` 的
+  `cas.standard.css.file=/css/cas.css,/css/custom.css`,在应用里放 `static/css/custom.css`
+  覆盖(同 classpath 路径,应用资源优先)即可对所有视图生效。`#app-bar`/`#casFooter` 同理隐藏。
+  `cas.footer.show` 这类 theme 属性在 8.1 属类型绑定无效(误写会 fail-fast: `cas.footer.show left unbound`)。
+- **主题属性文件**是 classpath 根部的 `cas-theme-<name>.properties`(jar 内有 `cas-theme-default.properties`
+  与空的 `cas-theme-custom.properties`),**不在** `templates/<theme-name>/` 下;`cas.theme.default-theme-name`
+  决定加载哪个主题,主题配置可覆写 `cas.standard.css.file`、`cas.successful-login.display-attributes` 等。
+  生产换主题时按此结构替换即可。
 
 ## 演示账号
 
-| 账号 | 密码 | 说明 |
-|---|---|---|
-| `casdemo` | `Sb4Demo!2028` | 普通用户(演示密语,与我仓其它模块一致) |
-| `employee` | `Sb4Demo!2028` | 员工(同密码,验证批量) |
+| 账号 | 手机号 | 邮箱 | 密码 | 说明 |
+|---|---|---|---|---|
+| `casdemo` | `13800138000` | `casdemo@example.local` | `Sb4Demo!2028` | 普通用户(演示密语,与我仓其它模块一致) |
+| `employee` | `13900139000` | `employee@example.local` | `Sb4Demo!2028` | 员工(同密码,验证批量) |
 
-H2 内存库 + `DB_CLOSE_DELAY=-1`:进程存活期数据稳定;重启即重置(RUNSCRIPT 幂等)。
+三种标识(账号/手机号/邮箱)均可登录同一账号,密码通用。H2 内存库 + `DB_CLOSE_DELAY=-1`:
+进程存活期数据稳定;重启即重置(RUNSCRIPT 幂等)。
 
 ## CAS 8 生产要点(踩坑实录)
 

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+
+<head>
+    <title>统一身份认证 · 登录</title>
+    <link rel="stylesheet" th:href="@{/css/sb4-auth.css}"/>
+</head>
+
+<body>
+<div layout:fragment="content" class="sb4-shell">
+    <!-- 左侧品牌区 -->
+    <aside class="sb4-brand">
+        <div class="sb4-lockup">
+            <span class="sb4-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3 5 6v5c0 4.4 3 7.7 7 9 4-1.3 7-4.6 7-9V6l-7-3Z"/>
+                    <path d="m9 11.6 2.1 2.1 4.1-4.4"/>
+                </svg>
+            </span>
+            <div>
+                <div class="sb4-brand-name">Spring Boot Samples</div>
+                <div class="sb4-brand-sub">统一身份认证</div>
+            </div>
+        </div>
+
+        <div class="sb4-hero">
+            <h2><span>一个身份</span><span>通行所有应用</span></h2>
+            <p>一次安全登录，即可访问全部已接入的单点登录系统，无需重复输入账号与密码。</p>
+        </div>
+
+        <ul class="sb4-perks">
+            <li>
+                <span class="sb4-perk-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m13 2-9 12h7l-1 8 9-12h-7l1-8Z"/>
+                    </svg>
+                </span>
+                <span>单点登录 · 一次认证，多系统免密通行</span>
+            </li>
+            <li>
+                <span class="sb4-perk-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="8" r="3.2"/>
+                        <path d="M5 19.5c.8-3.2 3.5-5 7-5s6.2 1.8 7 5"/>
+                    </svg>
+                </span>
+                <span>灵活登录 · 支持账号、手机号与邮箱</span>
+            </li>
+            <li>
+                <span class="sb4-perk-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/>
+                        <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>
+                    </svg>
+                </span>
+                <span>全程加密 · HTTPS 保护每一次认证</span>
+            </li>
+        </ul>
+
+        <div class="sb4-brand-foot">Apereo CAS 8.1<em>·</em>Spring Boot 4</div>
+    </aside>
+
+    <!-- 右侧登录区 -->
+    <section class="sb4-panel">
+        <div class="sb4-eyebrow">Secure Sign In</div>
+        <h1>登录统一身份认证</h1>
+        <p class="sb4-lead">欢迎回来，请选择一种方式登录您的账号。</p>
+
+        <form method="post" id="fm1" th:object="${credential}" action="login" onsubmit="return sb4Submit()" novalidate>
+            <div class="sb4-alert" th:if="${#fields.hasErrors('*')}" role="alert">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 8v5"/>
+                    <path d="M12 16h.01"/>
+                </svg>
+                <div><span th:each="err : ${#fields.errors('*')}" th:utext="${err + ' '}">Authentication failure</span></div>
+            </div>
+            <div class="sb4-alert" id="sb4-js-err" role="alert" style="display:none">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 8v5"/>
+                    <path d="M12 16h.01"/>
+                </svg>
+                <div id="sb4-js-err-text"></div>
+            </div>
+
+            <div class="sb4-tabs" role="tablist" aria-label="登录方式">
+                <button type="button" class="sb4-tab active" id="tab-account" role="tab"
+                        aria-selected="true" aria-controls="panel-account" data-panel="account" tabindex="0">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="3.2"/>
+                        <path d="M5 19.5c.8-3.2 3.5-5 7-5s6.2 1.8 7 5"/>
+                    </svg>
+                    <span>账号</span>
+                </button>
+                <button type="button" class="sb4-tab" id="tab-phone" role="tab"
+                        aria-selected="false" aria-controls="panel-phone" data-panel="phone" tabindex="-1">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="7" y="3" width="10" height="18" rx="2.5"/>
+                        <path d="M11 17.5h2"/>
+                    </svg>
+                    <span>手机号</span>
+                </button>
+                <button type="button" class="sb4-tab" id="tab-email" role="tab"
+                        aria-selected="false" aria-controls="panel-email" data-panel="email" tabindex="-1">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/>
+                        <path d="m4.5 7 7.5 5.5L19.5 7"/>
+                    </svg>
+                    <span>邮箱</span>
+                </button>
+            </div>
+
+            <div class="sb4-pane active" id="panel-account" role="tabpanel" aria-labelledby="tab-account">
+                <div class="sb4-field">
+                    <label for="username">账号</label>
+                    <div class="sb4-input">
+                        <span class="sb4-leading" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="8" r="3.2"/>
+                                <path d="M5 19.5c.8-3.2 3.5-5 7-5s6.2 1.8 7 5"/>
+                            </svg>
+                        </span>
+                        <input type="text" id="username" name="username" th:field="*{username}"
+                               autocomplete="username" placeholder="请输入账号"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sb4-pane" id="panel-phone" role="tabpanel" aria-labelledby="tab-phone">
+                <div class="sb4-field">
+                    <label for="sb4-phone">手机号</label>
+                    <div class="sb4-input">
+                        <span class="sb4-leading" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="7" y="3" width="10" height="18" rx="2.5"/>
+                                <path d="M11 17.5h2"/>
+                            </svg>
+                        </span>
+                        <input type="tel" id="sb4-phone" inputmode="numeric" maxlength="11"
+                               autocomplete="tel" placeholder="请输入 11 位手机号"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sb4-pane" id="panel-email" role="tabpanel" aria-labelledby="tab-email">
+                <div class="sb4-field">
+                    <label for="sb4-email">邮箱</label>
+                    <div class="sb4-input">
+                        <span class="sb4-leading" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/>
+                                <path d="m4.5 7 7.5 5.5L19.5 7"/>
+                            </svg>
+                        </span>
+                        <input type="email" id="sb4-email" autocomplete="email" placeholder="name@example.com"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sb4-field">
+                <label for="password">密码</label>
+                <div class="sb4-input">
+                    <span class="sb4-leading" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/>
+                            <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>
+                        </svg>
+                    </span>
+                    <input type="password" id="password" name="password" th:field="*{password}"
+                           autocomplete="current-password" placeholder="请输入密码"/>
+                    <button type="button" class="sb4-eye" id="sb4-eye" aria-label="显示密码"
+                            aria-pressed="false" onclick="sb4TogglePassword()">
+                        <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/>
+                            <circle cx="12" cy="12" r="2.8"/>
+                        </svg>
+                        <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 4l16 16"/>
+                            <path d="M9.9 5.1c.7-.2 1.4-.3 2.1-.3 6 0 9.5 7.2 9.5 7.2a17.6 17.6 0 0 1-3.2 4.2"/>
+                            <path d="M6.2 6.6A17.7 17.7 0 0 0 2.5 12s3.5 7.2 9.5 7.2c1.5 0 2.8-.4 4-1"/>
+                            <path d="M10 10a2.8 2.8 0 0 0 4 4"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- CAS Webflow 必需字段:缺一不可 -->
+            <input type="hidden" name="execution" th:value="${flowExecutionKey}"/>
+            <input type="hidden" name="_eventId" value="submit"/>
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.getParameterName()}"
+                   th:value="${_csrf.getToken()}"/>
+
+            <button type="submit" class="sb4-btn sb4-btn-primary">
+                <span>登录</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"/>
+                    <path d="m13 6 6 6-6 6"/>
+                </svg>
+            </button>
+        </form>
+
+        <!-- 演示凭据:随页签切换;固定高度,避免切换时整卡抖动 -->
+        <div class="sb4-demo" aria-live="polite">
+            <span class="sb4-demo-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="15" r="4"/>
+                    <path d="m10.8 12.2 8-8"/>
+                    <path d="m15.5 7.5 2 2"/>
+                    <path d="m17.5 5.5 2 2"/>
+                </svg>
+                <span>演示</span>
+            </span>
+            <span class="sb4-demo-item active" data-hint="account">
+                <span>账号 <code>casdemo</code></span><span>密码 <code>Sb4Demo!2028</code></span>
+            </span>
+            <span class="sb4-demo-item" data-hint="phone">
+                <span>手机号 <code>13800138000</code></span><span>密码 <code>Sb4Demo!2028</code></span>
+            </span>
+            <span class="sb4-demo-item" data-hint="email">
+                <span>邮箱 <code>casdemo@example.local</code></span><span>密码 <code>Sb4Demo!2028</code></span>
+            </span>
+            <button type="button" class="sb4-fill" id="sb4-fill" onclick="sb4Fill()" aria-label="填入演示凭据" title="填入演示凭据">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v10"/>
+                    <path d="m8 9 4 4 4-4"/>
+                    <path d="M5 20h14"/>
+                </svg>
+                <span class="sb4-fill-text">填入</span>
+            </button>
+        </div>
+    </section>
+
+    <!--
+      交互脚本必须放在 layout:fragment="content" 内部!
+      Thymeleaf Layout Dialect 用 layout:decorate 时只注入 fragment 内容,fragment 外的 <script>
+      会被丢弃 —— 之前的页签切换无反应就是踩了这个坑。
+    -->
+    <script th:inline="none">
+        /*<![CDATA[*/
+        var sb4Panels = ['account', 'phone', 'email'];
+
+        function sb4ActivePanel() {
+            return sb4Panels.find(function (p) {
+                return document.getElementById('panel-' + p).classList.contains('active');
+            }) || 'account';
+        }
+
+        function sb4Activate(panel) {
+            document.querySelectorAll('.sb4-tab').forEach(function (t) {
+                var on = t.getAttribute('data-panel') === panel;
+                t.classList.toggle('active', on);
+                t.setAttribute('aria-selected', on ? 'true' : 'false');
+                t.setAttribute('tabindex', on ? '0' : '-1');
+            });
+            document.querySelectorAll('.sb4-pane').forEach(function (p) {
+                p.classList.toggle('active', p.id === 'panel-' + panel);
+            });
+            document.querySelectorAll('.sb4-demo-item').forEach(function (h) {
+                h.classList.toggle('active', h.getAttribute('data-hint') === panel);
+            });
+            sb4ClearError();
+        }
+
+        document.querySelectorAll('.sb4-tab').forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                sb4Activate(tab.getAttribute('data-panel'));
+            });
+            tab.addEventListener('keydown', function (e) {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                e.preventDefault();
+                var idx = sb4Panels.indexOf(tab.getAttribute('data-panel'));
+                var next = sb4Panels[(idx + (e.key === 'ArrowRight' ? 1 : sb4Panels.length - 1)) % sb4Panels.length];
+                sb4Activate(next);
+                document.getElementById('tab-' + next).focus();
+            });
+        });
+
+        function sb4ShowError(msg) {
+            var box = document.getElementById('sb4-js-err');
+            document.getElementById('sb4-js-err-text').textContent = msg;
+            box.style.display = 'flex';
+        }
+
+        function sb4ClearError() {
+            var box = document.getElementById('sb4-js-err');
+            if (box) box.style.display = 'none';
+        }
+
+        function sb4TogglePassword() {
+            var pwd = document.getElementById('password');
+            var btn = document.getElementById('sb4-eye');
+            var show = pwd.type === 'password';
+            pwd.type = show ? 'text' : 'password';
+            btn.classList.toggle('is-on', show);
+            btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+        }
+
+        function sb4Fill() {
+            var active = sb4ActivePanel();
+            var demo = {account: 'casdemo', phone: '13800138000', email: 'casdemo@example.local'};
+            if (active === 'account') {
+                document.getElementById('username').value = demo.account;
+            } else {
+                document.getElementById('sb4-' + active).value = demo[active];
+            }
+            document.getElementById('password').value = 'Sb4Demo!2028';
+            sb4ClearError();
+            var btn = document.getElementById('sb4-fill');
+            var text = btn.querySelector('.sb4-fill-text');
+            btn.classList.add('done');
+            if (text) text.textContent = '已填入';
+            setTimeout(function () {
+                btn.classList.remove('done');
+                if (text) text.textContent = '填入';
+            }, 1500);
+        }
+
+        function sb4Submit() {
+            sb4ClearError();
+            var active = sb4ActivePanel();
+            var username = document.getElementById('username');
+            var input = active === 'account' ? username : document.getElementById('sb4-' + active);
+            var value = input.value.trim();
+            if (!value) {
+                sb4ShowError(active === 'account' ? '请输入账号' : active === 'phone' ? '请输入手机号' : '请输入邮箱');
+                input.focus();
+                return false;
+            }
+            if (active === 'phone' && !/^1\d{10}$/.test(value)) {
+                sb4ShowError('请输入正确的 11 位手机号');
+                input.focus();
+                return false;
+            }
+            if (active === 'email' && value.indexOf('@') < 1) {
+                sb4ShowError('请输入正确的邮箱地址');
+                input.focus();
+                return false;
+            }
+            var password = document.getElementById('password');
+            if (!password.value) {
+                sb4ShowError('请输入密码');
+                password.focus();
+                return false;
+            }
+            // 账号页签:username 就是输入框本身(webflow th:field);其它页签:提交前把标识写入 username
+            username.value = value;
+            return true;
+        }
+
+        // 回显(登录失败重渲染等):若 username 已有值,自动切到匹配的页签
+        (function () {
+            var u = document.getElementById('username').value.trim();
+            if (!u) return;
+            if (/^\d{11}$/.test(u)) sb4Activate('phone');
+            else if (u.indexOf('@') > 0) sb4Activate('email');
+        })();
+        /*]]>*/
+    </script>
+</div>
+</body>
+
+</html>
