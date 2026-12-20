@@ -16,3 +16,6 @@ nohup.out
 
 # ---- OS ----
 .DS_Store
+
+# ---- 本地自签 HTTPS 证书(私钥,不入库) ----
+spring-boot4-samples-cas-server/security/

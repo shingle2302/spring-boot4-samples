@@ -8,9 +8,9 @@ spring:
 # CAS 客户端演示配置:所有地址可用同名环境变量覆盖(生产必改,演示值仅对应本仓库联调拓扑)
 demo:
   cas:
-    # CAS 服务端协议前缀(票据校验端点 /p3/serviceValidate、/p3/proxyValidate 都在其下)
-    server-url-prefix: '${CAS_DEMO_CAS_PREFIX:http://localhost:8084/cas}'
+    # CAS 服务端协议前缀(/p3/serviceValidate、/p3/proxyValidate 都在其下;服务端 HTTPS 自签)
+    server-url-prefix: '${CAS_DEMO_CAS_PREFIX:https://localhost:8084/cas}'
     # CAS 登出页(本地登出成功后跳过去,顺带完成真正的 SSO 登出)
-    server-logout-url: '${CAS_DEMO_CAS_LOGOUT:http://localhost:8084/cas/logout}'
+    server-logout-url: '${CAS_DEMO_CAS_LOGOUT:https://localhost:8084/cas/logout}'
     # 本应用对外可达地址(决定 service/回调 URL 是否与 CAS 侧注册一致)
     app-base-url: '${CAS_DEMO_APP_BASE_URL:http://localhost:8085}'

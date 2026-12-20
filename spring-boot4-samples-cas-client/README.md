@@ -24,8 +24,8 @@ open http://localhost:8085/
 
 | 键 | 默认 | 语义 |
 |---|---|---|
-| `CAS_DEMO_CAS_PREFIX` | `http://localhost:8084/cas` | CAS 服务端协议前缀 |
-| `CAS_DEMO_CAS_LOGOUT` | `http://localhost:8084/cas/logout` | 本地登出成功后的 CAS 登出页 |
+| `CAS_DEMO_CAS_PREFIX` | `https://localhost:8084/cas` | CAS 服务端协议前缀(HTTPS 自签) |
+| `CAS_DEMO_CAS_LOGOUT` | `https://localhost:8084/cas/logout` | 本地登出成功后的 CAS 登出页 |
 | `CAS_DEMO_APP_BASE_URL` | `http://localhost:8085` | 本应用对外地址(确定 service/回调) |
 
 ## 装配关键点(踩坑实录,均有源码注释对照)

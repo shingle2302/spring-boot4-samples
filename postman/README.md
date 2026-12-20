@@ -9,7 +9,7 @@
    ```bash
    JAVA_HOME=<jdk25-home> java -Xmx1g -jar spring-boot4-samples-cas-server/target/*.war &   # 8084,JDK 25
    ./mvnw -f spring-boot4-samples-cas-client/pom.xml spring-boot:run &                       # 8085
-   curl -o /dev/null -w '%{http_code}\n' http://localhost:8084/cas/login      # → 200
+   curl -sk -o /dev/null -w '%{http_code}\n' https://localhost:8084/cas/login  # → 200(自签用 -k)
    ```
 2. 集合里已内嵌**(Collection Variables 全部有演示默认值)**:`casBase`、`clientBase`、
    `service`、`targetService`、`username`(casdemo)、`password`(`Sb4Demo!2028`,演示密语仅限本仓联调)。

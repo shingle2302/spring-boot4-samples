@@ -2,11 +2,11 @@
   "info": {
     "_postman_id": "e1f5a6c0-c4a5-4b30-a530-c4a5s5o0lash0",
     "name": "spring-boot4-samples · CAS SSO 全链路(8084+8085)",
-    "description": "真实 Apereo CAS 8.0.3(8084)+ 官方 spring-security-cas 客户端(8085)的联调用集合。\n\n前置:两服务已在场(curl -o /dev/null -w '%{http_code}' http://localhost:8084/cas/login → 200)。\n\n运行方式:按文件夹顺序逐个 Send;Postman 自动维护 localhost 的 Cookie 罐(TGC 路径 /cas/ 与两个域的 JSESSIONID 各归各处,勿手动清空)。\n\n关键事实(与仓库实施实录一致):\n- 登录页的 webflow execution 每次会变换,跳1 取值回填跳2;\n- 登录成功 = 302,Location 携带 ST;ST 一次性,先直验再建会话,反之照常;\n- 8085 浏览器链 CSRF 开启:/pt-call 与本地 /logout 必须回填 _csrf(跳3 从首页表单爬出);\n- PT 兑换端点是{{casBase}}/proxy(/p3 下无 proxy);PT 直验走 /p3/proxyValidate;\n- TGC 的 Secure 已关(纯 HTTP 演示拓扑,生产 HTTPS 应回 true)。",
+    "description": "真实 Apereo CAS 8.1(8084,HTTPS 自签)+ 官方 spring-security-cas 客户端(8085,HTTP)的联调用集合。\n\n前置:两服务已在场(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8084/cas/login → 200;自签证书需在 Postman 设置中关闭 SSL 校验)。\n\n运行方式:按文件夹顺序逐个 Send;Postman 自动维护 localhost 的 Cookie 罐(TGC 路径 /cas/ 与两个域的 JSESSIONID 各归各处,勿手动清空)。\n\n关键事实(与仓库实施实录一致):\n- 登录页的 webflow execution 每次会变换,跳1 取值回填跳2;\n- 登录成功 = 302,Location 携带 ST;ST 一次性,先直验再建会话,反之照常;\n- 8085 浏览器链 CSRF 开启:/pt-call 与本地 /logout 必须回填 _csrf(跳3 从首页表单爬出);\n- PT 兑换端点是{{casBase}}/proxy(/p3 下无 proxy);PT 直验走 /p3/proxyValidate;\n- CAS 为 HTTPS 自签证书(演示用),TGC 已带 Secure/HttpOnly/SameSite;生产换 CA 证书。",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "casBase", "value": "http://localhost:8084/cas", "type": "string" },
+    { "key": "casBase", "value": "https://localhost:8084/cas", "type": "string" },
     { "key": "clientBase", "value": "http://localhost:8085", "type": "string" },
     { "key": "service", "value": "http://localhost:8085/login/cas", "type": "string" },
     { "key": "targetService", "value": "http://localhost:8085/proxy-api/echo", "type": "string" },

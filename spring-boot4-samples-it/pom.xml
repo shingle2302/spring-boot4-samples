@@ -18,6 +18,26 @@
     <name>spring-boot4-samples-it</name>
     <description>跨模块联调:真实授权码 SSO 登录链与 client_credentials 服务间调用链</description>
 
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- CAS 演示服务端用 HTTPS 自签证书,内嵌的 cas-client 验 ST 时
+                         cas-client-core 用 JDK 默认 HttpURLConnection 访问 https 端点,
+                         不信任自签证书会 PKIX 失败。把服务端自签证书库设为 JVM 信任库
+                         (仅测试 JVM,路径相对本模块 basedir)。 -->
+                    <systemPropertyVariables>
+                        <javax.net.ssl.trustStore>../spring-boot4-samples-cas-server/security/cas.p12</javax.net.ssl.trustStore>
+                        <javax.net.ssl.trustStorePassword>BPZSNiLkwEZnzro</javax.net.ssl.trustStorePassword>
+                        <javax.net.ssl.trustStoreType>PKCS12</javax.net.ssl.trustStoreType>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
     <dependencies>
         <!-- 三个安全模块的普通 jar(main 构件;fat jar 已让位为 -exec.jar) -->
         <dependency>

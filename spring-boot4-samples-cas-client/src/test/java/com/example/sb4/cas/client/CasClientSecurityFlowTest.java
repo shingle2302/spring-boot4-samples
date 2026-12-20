@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @AutoConfigureRestTestClient
 class CasClientSecurityFlowTest {
 
-    private static final String CAS_LOGIN_URL = "http://localhost:8084/cas/login";
+    private static final String CAS_LOGIN_URL = "https://localhost:8084/cas/login";
     private static final String ENCODED_SERVICE =
             "service=http%3A%2F%2Flocalhost%3A8085%2Flogin%2Fcas";
 

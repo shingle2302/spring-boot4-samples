@@ -1,25 +1,34 @@
 # spring-boot4-samples-cas-server
 
-生产实践:**真实 Apereo CAS 8.0.3 服务端**(classpath 方式,非自实现,非老式 war-overlay),端口 **8084**(context-path=`/cas`)。
+生产实践:**真实 Apereo CAS 8.1.0-RC4 服务端**(classpath 方式,非自实现,非老式 war-overlay),端口 **8084**(context-path=`/cas`)。
+
+> **为何是 8.1.0-RC4**:8.1 是首个基于 **Spring Boot 4.2** 的 CAS 版本(官方 master 分支
+> `cas.version=8.1.0-RC4` / `springBootVersion=4.2.0`),与本工程 Boot 4.2.1 同代,消除了
+> 早期"Boot 4.2.1 主类 + CAS 8.0.x(Boot 4.1 基线/Framework 7.0.8)"的跨代混搭。
+> 注意:8.1.0 目前仍是 RC 预发布,GA 后应升级到正式版。
 
 > 与本模块配套的 CAS 客户端见 `spring-boot4-samples-cas-client`(8085,spring-security-cas);
 > 两方联调走真实 SSO 全链路,见下"启动与联调"。
 
 ## 形态:官方 webapp-init(classpath 版基底)+ Spring Boot repackage
 
-- **基底**:`org.apereo.cas:cas-server-webapp-init:8.0.3`(central/官方 8.0 overlay 模板
-  现行推荐,与 GitHub `apereo/cas-overlay-template` 8.0 分支一致)——整个 CAS webapp
-  以 **jar/classpath 形态**传达式进来(主类 `org.apereo.cas.web.CasWebApplication`
-  与全部 webapp 资源都在),因此两条启动通道都通:
+- **基底**:`org.apereo.cas:cas-server-webapp-init-tomcat:8.1.0-RC4`(官方 overlay 模板
+  `appServer=-tomcat` 时用的基底 = `webapp-init` + `spring-boot-starter-tomcat`,与 GitHub
+  `apereo/cas-overlay-template` master 分支一致)——整个 CAS webapp 以 **jar/classpath
+  形态**传达式进来(主类 `org.apereo.cas.web.CasWebApplication` 与全部 webapp 资源都在),
+  因此两条启动通道都通:
   - **开发**:`./mvnw spring-boot:run`(JDK 25),免打包热迭代;
   - **部署**:`spring-boot-maven-plugin` repackage 成可执行 war(`java -jar` 启动,
     MANIFEST 自带 `Main-Class: WarLauncher` + `Start-Class`)。
   早期做法(cas-server-webapp war + maven-war-plugin overlay)只能打包后 `java -jar`
   ——war 的 WEB-INF 内容进不了 `spring-boot:run` 的 classpath,官方模板已弃用。
 - 配置即普通 classpath 资源:`src/main/resources/`(不再是 `src/main/webapp/WEB-INF/classes`)。
-- **依赖版本防线**:`dependencyManagement` 先导入 `org.apereo.cas:cas-server-support-bom:8.0.3`
-  (管理 945 个构件),避免父 POM(Boot 4.1.2)把传递依赖钉成 7.1.x/4.1.x 系版本,
-  与 CAS 8.0.3 的选型(Boot 4.1.0 基线)撞车。
+- **依赖版本防线**:`dependencyManagement` 先导入 `org.apereo.cas:cas-server-support-bom:8.1.0-RC4`
+  (对应官方 `enforcedPlatform(CAS BOM)`,强制框架版本),使 Spring Framework 7.1.0 /
+  Security 7.2.0 由 CAS BOM 收口,与 CAS 8.1 的 Boot 4.2 基线一致。
+  - 仍与官方模板有差异:官方是 Gradle + `enforcedPlatform` 能解析完整 runtime 类路径;
+    本工程是 Maven POM(元数据为"浅"依赖图),需显式补若干 CAS 核心模块(见 pom 注释),
+    这是 Maven 形态下的必要妥协,不影响功能(已通过真实启动冒烟验证)。
 
 ## classpath 配置(打进去的文件)
 
@@ -28,7 +37,7 @@
 | `application.properties` | 端口/前缀、JSON 服务注册表、JDBC 认证源、JPA 票据库、密钥(全部支持环境变量覆盖) |
 | `services/*.json` | CAS 服务注册表:8085 客户端的 service 正则、属性释放(ReturnAll)、代理策略(PT 目标限制 8085) |
 | `sql/accounts.sql` | H2 认证库幂等建表 + 种子账号(BCrypt) |
-| `META-INF/spring/....AutoConfiguration.imports` | 自定义自动装配注册(`/p3/proxy` 授权豁免,见 `CasP3ProxyEndpointSecurityAutoConfiguration`) |
+| `META-INF/spring.factories` | 生产配置守卫 `CasProductionConfigGuard` 注册(EnvironmentPostProcessor) |
 
 ## 演示账号
 
@@ -62,8 +71,8 @@ H2 内存库 + `DB_CLOSE_DELAY=-1`:进程存活期数据稳定;重启即重置(R
    support-webconfig/thymeleaf/themes/person-directory/actions/pm/validation...`),典型症状
    是 multitenancy 启动即缺 `casConfigurationCipherExecutor` bean。本模块 pom 以
    **官方 webapp war 的 WEB-INF/lib 对照差集**补齐 18 个顶层 CAS 模块(两批,见 pom 注释),
-   使 spring-boot:run 与 exec war 的 classpath 面与官方 war 对齐(仅 69 个 jar 为
-   Boot 4.1.2 BOM 的版本偏移,功能等价)。
+   使 spring-boot:run 与 exec war 的 classpath 面与官方 war 对齐(框架版本由 CAS BOM
+   收口,与 Boot 4.2 基线一致)。
 8. **日志必须是 log4j2 单链**:CAS 自带 `log4j-slf4j2-impl` 作为 slf4j Provider;
    Boot 默认的 `log4j-to-slf4j`(starter-logging 传递)与之同时在场会互相反向桥接,
    log4j2 校验直接抛 `log4j-slf4j2-impl cannot be present with log4j-to-slf4j` →
@@ -87,7 +96,7 @@ H2 内存库 + `DB_CLOSE_DELAY=-1`:进程存活期数据稳定;重启即重置(R
 | 登录必然 401,handler 只有 Proxy |jdbc 认证_auto config 在另一 jar | pom 成对引 `cas-server-support-jdbc` |
 | 登出 SLO 不推送、kid 漂移 | key 长度错 → 每进程随机 key | key 用 Base64(正确字节数),见上第 5 点 |
 
-演示为**纯 HTTP 拓扑**(`cas.tgc.secure=false`;生产 HTTPS 应回 true,
+演示为**HTTPS 拓扑**(自签证书,`cas.tgc.secure=true`;生产换 CA 证书,
 JDK 25 运行要求见下"启动与联调")。
 
 详细排障过程与字节码级证据见 `docs/plans/2026-11-01-cas-sso-design.md` 的"实施记录"
@@ -95,9 +104,9 @@ JDK 25 运行要求见下"启动与联调")。
 
 ## 启动与联调
 
-> **JDK 要求**:CAS 8.0.3 官方构件全部以 **Java 25** 字节码编译(class file 69),
-> 本模块又有实现 CAS 扩展点的 Java 源码(`CasP3ProxyEndpointSecurityAutoConfiguration`、
-> `CasProductionConfigGuard`),因此**编译与运行本模块都必须用 JDK 25**。pom 内置
+> **JDK 要求**:CAS 8.1 官方构件全部以 **Java 25** 字节码编译(class file 69),
+> 本模块又有 Java 源码(`CasProductionConfigGuard`,实现 Spring Boot 的
+> `EnvironmentPostProcessor`),因此**编译与运行本模块都必须用 JDK 25**。pom 内置
 > `skip-on-jdk-below-25` profile:JDK < 25 时自动跳过本模块的编译/测试,所以日常
 > `./mvnw test`(工程默认 JDK 21)整体回归不受影响(it 模块 CAS 联调按 8084 探活跳过);
 > 需要用 JDK 25 单独构建/运行本模块时才完整编译。
@@ -109,8 +118,12 @@ JAVA_HOME=<jdk25-home> ./mvnw -f spring-boot4-samples-cas-server/pom.xml spring-
 # 部署:exec war + java -jar(同一条 classpath,MANIFEST 自带主类)
 ./mvnw -f spring-boot4-samples-cas-server/pom.xml clean package
 JAVA_HOME=<jdk25-home> java -Xmx1g -jar spring-boot4-samples-cas-server/target/*.war
-# 探活:curl -o /dev/null -w '%{http_code}\n' http://localhost:8084/cas/login   → 200(登录页)
+# 探活(自签证书用 -k 忽略告警):curl -sk -o /dev/null -w '%{http_code}\n' https://localhost:8084/cas/login   → 200(登录页)
 ```
+
+> 演示默认即 HTTPS(自签证书 `security/cas.p12`),无需额外参数。自签证书浏览器/客户端会告警,
+> 联调需信任该证书或跳过校验;生产必须换 CA 证书。证书可用 `CAS_DEMO_TLS_KEY_STORE` /
+> `CAS_DEMO_TLS_KEY_STORE_PASSWORD` 等环境变量覆盖。
 
 从本模块 properties 中用环境变量覆盖全部密钥(演示值**仅限本仓库联调**):
 
@@ -148,7 +161,27 @@ JAVA_HOME=<jdk25-home> java -jar spring-boot4-samples-cas-server/target/*.war \
 
 ### 启动前必须准备
 
-1. **TLS 证书库**(PKCS12,示例为自签,生产用 CA 证书):
+1. **TLS 证书库**(PKCS12)。本仓库已生成一份**本地自签证书**用于联调(私钥,已在
+   `.gitignore` 中忽略,不入库):
+
+   | 项 | 值 |
+   |---|---|
+   | 路径 | `spring-boot4-samples-cas-server/security/cas.p12` |
+   | 密码 | `BPZSNiLkwEZnzro` |
+   | alias / 类型 | `cas` / PKCS12 |
+   | SAN | `localhost`、`127.0.0.1` |
+   | 有效期 | 365 天 |
+
+   自签证书浏览器/客户端会告警,仅用于本地联调;生产必须换 CA 证书。自行重新生成:
+
+   ```bash
+   keytool -genkeypair -alias cas -keyalg RSA -keysize 2048 \
+     -storetype PKCS12 -keystore security/cas.p12 -validity 365 \
+     -dname "CN=localhost, OU=CAS, O=Spring Boot Samples, L=Unknown, ST=Unknown, C=CN" \
+     -ext "SAN=dns:localhost,ip:127.0.0.1"
+   ```
+
+   生产 CA 证书示例(写到系统目录):
 
    ```bash
    keytool -genkeypair -alias cas -keyalg RSA -keysize 2048 \
@@ -215,10 +248,22 @@ JAVA_HOME=<jdk25-home> ./mvnw -f spring-boot4-samples-cas-server/pom.xml test
 > 若改用前置反代(负载均衡)终结 TLS:关闭 `server.ssl.*`、开启
 > `server.forward-headers-strategy=framework`,`cas.server.name` 仍须是用户可见的
 > `https://` 地址,TGC `secure=true` 保持不变。
+> **CAS 8.1 注意**:转发头现遵循 Boot 4.2 语义——`X-Forwarded-Prefix` 默认被忽略,
+> 若反代挂在非根路径需显式开启;内嵌 Tomcat 仅在 framework 策略下应用这些头。
 
 ### 官方依据
 
-本轮生产化逐条对照 Apereo CAS 8 官方文档(https://apereo.github.io/cas/8.0.x/):
+本轮生产化逐条对照 Apereo CAS 8 官方文档(https://apereo.github.io/cas/8.1.x/);
+集成形态对照官方 overlay 模板(https://github.com/apereo/cas-overlay-template, master 分支)。
+
+**8.1 升级注意项**(官方 "Before You Upgrade",已逐条核对本项目):
+
+- **theme-builder 默认开启** → 生产已在 `application-production.properties` 显式
+  `cas.theme-builder.enabled=false`(官方 Action 项,避免在线主题编辑能力暴露)。
+- **转发头遵循 Boot 4.2** → 见上方反代说明(`X-Forwarded-Prefix` 默认忽略)。
+- **其它 8.1 变更**(SAML2 NameID、OIDC Federation、WebAuthn L3、multitenancy 隔离、
+  CosmosDb registry 移除、转瞬 session ticket 5min 等)→ 本项目未使用对应功能,不受影响。
+- **配置属性兼容**:现有 56 个 `cas.*` 生产属性在 8.1 元数据中全部存在,无失效项。
 
 - **JPA Ticket Registry**(`ticketing/JPA-Ticket-Registry.html`):生产 `ddl-auto` 用
   `validate`/`none` 而非 `update`;`health-query` 仅旧式 DB 需要;池 `suspension` 默认

@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @EnabledIf(value = "casServerAlive", disabledReason = "真实 CAS(8084)未在场:跳过联调(日常回归不依赖 CAS)")
 class CasFullFlowIntegrationTest {
 
-    private static final String CAS = "http://localhost:8084/cas";
+    private static final String CAS = "https://localhost:8084/cas";
     private static final String CLIENT = "http://localhost:8085";
     private static final String LOGIN_USER = "casdemo";
     private static final String LOGIN_PASSWORD = "Sb4Demo!2028";

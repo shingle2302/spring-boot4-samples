@@ -1,9 +1,14 @@
 package com.example.sb4.it;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
@@ -22,7 +27,26 @@ final class ItHttp {
     record Resp(int status, String location, String body) {
     }
 
-    private static final HttpClient CLIENT = HttpClient.newHttpClient();
+    /**
+     * 联调专用客户端:CAS 演示服务端用自签证书(HTTPS),默认信任库不认,故注入信任所有证书的
+     * SSLContext(仅限测试代码,生产不可用)。其余 http 联调应用不受影响。
+     */
+    private static final HttpClient CLIENT = buildTrustAllClient();
+
+    private static HttpClient buildTrustAllClient() {
+        try {
+            TrustManager[] trustAll = {new X509TrustManager() {
+                public void checkClientTrusted(X509Certificate[] chain, String authType) { }
+                public void checkServerTrusted(X509Certificate[] chain, String authType) { }
+                public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+            }};
+            SSLContext ssl = SSLContext.getInstance("TLS");
+            ssl.init(null, trustAll, new SecureRandom());
+            return HttpClient.newBuilder().sslContext(ssl).build();
+        } catch (Exception e) {
+            throw new IllegalStateException("无法构造信任自签证书的联调 HttpClient", e);
+        }
+    }
 
     /** 会话 jar:host:port → (cookie 名 → 值)。TreeMap 让 Cookie 头序稳定。 */
     private final Map<String, Map<String, String>> jar = new TreeMap<>();
