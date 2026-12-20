@@ -9,6 +9,10 @@
 - **链 B(服务间)**:`/proxy-api/**` 只认代理票据 PT。入口 `POST /pt-call` 以
   `AttributePrincipal.getProxyTicketFor(...)`(持 PGT)向 CAS 申请 PT 后出站调用同链
   受保护端点,演示"代理链"闭环;`/p3/proxyValidate` 校验、无会话、401 JSON。
+- **REST 用户服务(供 CAS REST 认证源调用)**:`POST /rest-auth/users/authenticate` 走浏览器链但
+  放行且免 CSRF,控制器 `RestAuthUserController` 用 Basic Auth 校验 `restdemo`
+  (账号/邮箱/手机号)并返回 CAS `SimplePrincipal` JSON(带 `@class`/`attributes` 多态类型标识),
+  供 cas-server 的 `cas.authn.rest[0]` 联调;生产换成真实用户服务即可。
 
 ## 启动与联调(演示拓扑)
 
@@ -65,6 +69,14 @@ open http://localhost:8085/
     `sendRedirect("/")` —— 匿名则入口点顺路送去 CAS 登录,已登录则首页重新
     渲染出新 `_csrf`,用户重提即可;其它真·越权仍 403,不影响收紧语义。
     链 B(`/proxy-api/**`)CSRF 本就 disable,无需同样处理。
+11. **REST 用户服务端点(供 CAS REST 认证源调用,实施实录)**:
+    - `/rest-auth/**` 属浏览器链覆盖范围,必须 `permitAll()` 且对 POST 豁免 CSRF,
+      否则 CAS 的 Basic Auth 回调会拿到 302/403(表现为 CAS 日志 REST 认证失败);
+    - 控制器自行解析 `Authorization: Basic`,不依赖会话/Cookie;密码只存 BCrypt 哈希
+      (从 `accounts.sql` 复制哈希时曾错 1 个字符导致 REST 源一律 401,务必用真实密码比对验证);
+    - 响应 `SimplePrincipal` JSON 需按 CAS 默认多态类型写 `@class`、`attributes` 的
+      `@class:java.util.LinkedHashMap` 及 List 值 `["java.util.ArrayList",["值"]]` 包装;
+    - 可执行 jar 是 `target/*-exec.jar`(普通 `*-SNAPSHOT.jar` 无主清单)。
 
 ## 测试
 

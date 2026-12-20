@@ -2,20 +2,95 @@
   "info": {
     "_postman_id": "e1f5a6c0-c4a5-4b30-a530-c4a5s5o0lash0",
     "name": "spring-boot4-samples · CAS SSO 全链路(8084+8085)",
-    "description": "真实 Apereo CAS 8.1(8084,HTTPS 自签)+ 官方 spring-security-cas 客户端(8085,HTTP)的联调用集合。\n\n前置:两服务已在场(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8084/cas/login → 200;自签证书需在 Postman 设置中关闭 SSL 校验)。\n\n运行方式:按文件夹顺序逐个 Send;Postman 自动维护 localhost 的 Cookie 罐(TGC 路径 /cas/ 与两个域的 JSESSIONID 各归各处,勿手动清空)。\n\n关键事实(与仓库实施实录一致):\n- 登录页的 webflow execution 每次会变换,跳1 取值回填跳2;\n- 登录成功 = 302,Location 携带 ST;ST 一次性,先直验再建会话,反之照常;\n- 8085 浏览器链 CSRF 开启:/pt-call 与本地 /logout 必须回填 _csrf(跳3 从首页表单爬出);\n- PT 兑换端点是{{casBase}}/proxy(/p3 下无 proxy);PT 直验走 /p3/proxyValidate;\n- CAS 为 HTTPS 自签证书(演示用),TGC 已带 Secure/HttpOnly/SameSite;生产换 CA 证书。",
+    "description": "真实 Apereo CAS 8.1(8084,HTTPS 自签)+ 官方 spring-security-cas 客户端(8085,HTTP)的联调用集合。\n\n前置:两服务已在场(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8084/cas/login → 200;自签证书需在 Postman 设置中关闭 SSL 校验)。\n\n运行方式:按文件夹顺序逐个 Send;Postman 自动维护 localhost 的 Cookie 罐(TGC 路径 /cas/ 与两个域的 JSESSIONID 各归各处,勿手动清空)。\n\n关键事实(与仓库实施实录一致):\n- 登录页的 webflow execution 每次会变换,跳1 取值回填跳2;\n- 登录成功 = 302,Location 携带 ST;ST 一次性,先直验再建会话,反之照常;\n- 8085 浏览器链 CSRF 开启:/pt-call 与本地 /logout 必须回填 _csrf(跳3 从首页表单爬出);\n- PT 兑换端点是{{casBase}}/proxy(/p3 下无 proxy);PT 直验走 /p3/proxyValidate;\n- CAS 为 HTTPS 自签证书(演示用),TGC 已带 Secure/HttpOnly/SameSite;生产换 CA 证书。\nRESTful 认证(文件夹 ③,两种能力都要):\n- REST 票据 API(无需 Cookie/CSRF):POST {{casBase}}/v1/tickets 换 TGT(201 + Location;Accept: text/plain 时响应体即 TGT id)→ POST {{casBase}}/v1/tickets/{TGT} 换 ST(200,响应体即 ST)→ /p3/serviceValidate 校验 → DELETE 销毁 TGT;销毁后 GET 状态应为 404。\n- REST 认证源:casdemo 走 JDBC;restdemo 不在 H2,由 CAS 以 Basic Auth 调用 cas-client(8085)的 /rest-auth/users/authenticate 校验通过(需 cas-client 在场)。错误凭据整体返回 401。\n- 集合内新增变量:restUsername=restdemo,运行 REST 请求后自动回填 restTgtUrl/restSt/restAuthTgtUrl/restAuthSt。\n- REST 票据接口另支持 POST {{casBase}}/v1/users 直接校验凭据并返回 AuthenticationResult JSON(见 REST11)。",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "casBase", "value": "https://localhost:8084/cas", "type": "string" },
-    { "key": "clientBase", "value": "http://localhost:8085", "type": "string" },
-    { "key": "service", "value": "http://localhost:8085/login/cas", "type": "string" },
-    { "key": "targetService", "value": "http://localhost:8085/proxy-api/echo", "type": "string" },
-    { "key": "username", "value": "casdemo", "type": "string" },
-    { "key": "password", "value": "Sb4Demo!2028", "type": "string" },
-    { "key": "execution", "value": "", "type": "string" },
-    { "key": "st", "value": "", "type": "string" },
-    { "key": "clientCsrf", "value": "", "type": "string" },
-    { "key": "pt", "value": "<从 8084 DEBUG 日志的 PT-… 粘贴>", "type": "string" }
+    {
+      "key": "casBase",
+      "value": "https://localhost:8084/cas",
+      "type": "string"
+    },
+    {
+      "key": "clientBase",
+      "value": "http://localhost:8085",
+      "type": "string"
+    },
+    {
+      "key": "service",
+      "value": "http://localhost:8085/login/cas",
+      "type": "string"
+    },
+    {
+      "key": "targetService",
+      "value": "http://localhost:8085/proxy-api/echo",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "casdemo",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "Sb4Demo!2028",
+      "type": "string"
+    },
+    {
+      "key": "execution",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "st",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientCsrf",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pt",
+      "value": "<从 8084 DEBUG 日志的 PT-… 粘贴>",
+      "type": "string"
+    },
+    {
+      "key": "restUsername",
+      "value": "restdemo",
+      "type": "string"
+    },
+    {
+      "key": "restTgtUrl",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "restTgt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "restSt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "restAuthTgtUrl",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "restAuthTgt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "restAuthSt",
+      "value": "",
+      "type": "string"
+    }
   ],
   "item": [
     {
@@ -28,10 +103,20 @@
             "method": "GET",
             "url": {
               "raw": "{{casBase}}/login?service={{service}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8084",
-              "path": ["cas", "login"],
-              "query": [ { "key": "service", "value": "{{service}}" } ]
+              "path": [
+                "cas",
+                "login"
+              ],
+              "query": [
+                {
+                  "key": "service",
+                  "value": "{{service}}"
+                }
+              ]
             },
             "description": "匿名访问带 service 的登录入口。断言 200,并抓取隐藏域 execution(下一次 POST 必回填)。"
           },
@@ -55,21 +140,48 @@
           "name": "跳2 · 提交登录(取 Location 中的 ST)",
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
             "url": {
               "raw": "{{casBase}}/login?service={{service}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8084",
-              "path": ["cas", "login"],
-              "query": [ { "key": "service", "value": "{{service}}" } ]
+              "path": [
+                "cas",
+                "login"
+              ],
+              "query": [
+                {
+                  "key": "service",
+                  "value": "{{service}}"
+                }
+              ]
             },
             "body": {
               "mode": "urlencoded",
               "urlencoded": [
-                { "key": "username", "value": "{{username}}" },
-                { "key": "password", "value": "{{password}}" },
-                { "key": "_eventId", "value": "submit" },
-                { "key": "execution", "value": "{{execution}}" }
+                {
+                  "key": "username",
+                  "value": "{{username}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                },
+                {
+                  "key": "_eventId",
+                  "value": "submit"
+                },
+                {
+                  "key": "execution",
+                  "value": "{{execution}}"
+                }
               ]
             },
             "followRedirects": false,
@@ -100,10 +212,20 @@
             "method": "GET",
             "url": {
               "raw": "{{clientBase}}/login/cas?ticket={{st}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8085",
-              "path": ["login", "cas"],
-              "query": [ { "key": "ticket", "value": "{{st}}" } ]
+              "path": [
+                "login",
+                "cas"
+              ],
+              "query": [
+                {
+                  "key": "ticket",
+                  "value": "{{st}}"
+                }
+              ]
             },
             "description": "CasAuthenticationFilter(/login/cas)校验 ST(/p3/serviceValidate),经 /callback.pgt 落 PGT,建立会话并回跳首页。开启跟随重定向,终点是 8085 首页。"
           },
@@ -129,9 +251,13 @@
             "method": "GET",
             "url": {
               "raw": "{{clientBase}}/",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8085",
-              "path": ["/"]
+              "path": [
+                "/"
+              ]
             },
             "description": "带会话再访首页:显示 CAS 断言 principal、释放属性表。Tests 校验 JDBC 属性释放(displayName / email)的产物。"
           },
@@ -154,17 +280,29 @@
           "name": "跳5 · PT 演示(POST /pt-call,需 _csrf)",
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
             "url": {
               "raw": "{{clientBase}}/pt-call",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8085",
-              "path": ["pt-call"]
+              "path": [
+                "pt-call"
+              ]
             },
             "body": {
               "mode": "urlencoded",
               "urlencoded": [
-                { "key": "_csrf", "value": "{{clientCsrf}}" }
+                {
+                  "key": "_csrf",
+                  "value": "{{clientCsrf}}"
+                }
               ]
             },
             "followRedirects": false,
@@ -192,10 +330,20 @@
             "method": "GET",
             "url": {
               "raw": "{{casBase}}/login?service={{service}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8084",
-              "path": ["cas", "login"],
-              "query": [ { "key": "service", "value": "{{service}}" } ]
+              "path": [
+                "cas",
+                "login"
+              ],
+              "query": [
+                {
+                  "key": "service",
+                  "value": "{{service}}"
+                }
+              ]
             },
             "followRedirects": false,
             "description": "不再提交表单:凭 TGC(Cookie 罐自动携带)直接 302 回跳并发放新 ST。这跳证明 SSO 生效;注意此 ST 未被消费。"
@@ -219,9 +367,14 @@
             "method": "GET",
             "url": {
               "raw": "{{casBase}}/logout",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8084",
-              "path": ["cas", "logout"]
+              "path": [
+                "cas",
+                "logout"
+              ]
             },
             "description": "清 TGC + 销毁 TGT,并 back-channel POST logoutRequest 到注册的 service(8085)。Postman 看不见推送回执;桌面端 SLO 是浏览器脚本组合,要验证客户端会话被摧毁请用 it 测试,或观察 8084/8085 日志。"
           },
@@ -248,17 +401,29 @@
           "name": "跳8 · 客户端本地登出(可选:完整登出路径)",
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
             "url": {
               "raw": "{{clientBase}}/logout",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8085",
-              "path": ["logout"]
+              "path": [
+                "logout"
+              ]
             },
             "body": {
               "mode": "urlencoded",
               "urlencoded": [
-                { "key": "_csrf", "value": "{{clientCsrf}}" }
+                {
+                  "key": "_csrf",
+                  "value": "{{clientCsrf}}"
+                }
               ]
             },
             "followRedirects": true,
@@ -292,12 +457,24 @@
             "method": "GET",
             "url": {
               "raw": "{{casBase}}/p3/serviceValidate?ticket={{st}}&service={{service}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8084",
-              "path": ["cas", "p3", "serviceValidate"],
+              "path": [
+                "cas",
+                "p3",
+                "serviceValidate"
+              ],
               "query": [
-                { "key": "ticket", "value": "{{st}}" },
-                { "key": "service", "value": "{{service}}" }
+                {
+                  "key": "ticket",
+                  "value": "{{st}}"
+                },
+                {
+                  "key": "service",
+                  "value": "{{service}}"
+                }
               ]
             },
             "description": "CAS 3.0 协议校验 ST。{{st}} 必须是**未消费**的一次性票据:已被跳3 消费或过期则返回 cas:authenticationFailure。校验成功响应含 cas:attributes 节(JSON 注册表 ReturnAllAttributeReleasePolicy + JDBC 冒号映射的产物)。"
@@ -332,12 +509,24 @@
             "method": "GET",
             "url": {
               "raw": "{{casBase}}/p3/proxyValidate?ticket={{pt}}&service={{targetService}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8084",
-              "path": ["cas", "p3", "proxyValidate"],
+              "path": [
+                "cas",
+                "p3",
+                "proxyValidate"
+              ],
               "query": [
-                { "key": "ticket", "value": "{{pt}}" },
-                { "key": "service", "value": "{{targetService}}" }
+                {
+                  "key": "ticket",
+                  "value": "{{pt}}"
+                },
+                {
+                  "key": "service",
+                  "value": "{{targetService}}"
+                }
               ]
             },
             "description": "校验 PT。targetService 必须与申请时逐字符一致 = http://localhost:8085/proxy-api/echo(客户端 CasAuthenticationDetailsSource 的推导契约)。默认占位 PT 必然校验失败,可读报文形状。"
@@ -365,12 +554,23 @@
             "method": "GET",
             "url": {
               "raw": "{{casBase}}/proxy?pgt=<PGT-…手动粘贴>&targetService={{targetService}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8084",
-              "path": ["cas", "proxy"],
+              "path": [
+                "cas",
+                "proxy"
+              ],
               "query": [
-                { "key": "pgt", "value": "<PGT-…手动粘贴>" },
-                { "key": "targetService", "value": "{{targetService}}" }
+                {
+                  "key": "pgt",
+                  "value": "<PGT-…手动粘贴>"
+                },
+                {
+                  "key": "targetService",
+                  "value": "{{targetService}}"
+                }
               ]
             },
             "description": "PGT→PT 的兑换端点是 v2 ProxyController(path=/proxy;/p3 下无 proxy 端点,这是实施踩坑之一)。PGT 由客户端内存持有(不落浏览器),纯 Postman 拿不到真实值 —— 本请求用于观测 XML 形状与 404/403 前后差异;真实兑换链路走跳5。"
@@ -384,6 +584,519 @@
                   "pm.test('应为 CAS 协议 XML(serviceResponse)', function () { pm.expect(pm.response.text()).to.include('cas:serviceResponse'); });",
                   "pm.test('给定占位 PGT 应报 proxyFailure 而非 500/401', function () {",
                   "  pm.expect(pm.response.text()).to.include('proxyFailure');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "③ RESTful 认证(票据 API + REST 认证源)",
+      "description": "两种 REST 能力:① REST 票据 API(POST /v1/tickets 换 TGT → 换 ST → /p3/serviceValidate → DELETE);② REST 认证源(restdemo 不在 JDBC,由 CAS 回调 cas-client 8085 的 /rest-auth/users/authenticate)。按序号执行;REST 接口无需 Cookie/CSRF;REST6 起需 cas-client(8085)在场。",
+      "item": [
+        {
+          "name": "REST1 · POST /v1/tickets(casdemo · JDBC 换 TGT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{casBase}}/v1/tickets",
+              "host": [
+                "localhost"
+              ],
+              "port": "8084",
+              "path": [
+                "cas",
+                "v1",
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{username}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "description": "默认 Accept(*/* 或 text/html)会返回 HTML 的 “TGT Created” 表单页,TGT id 仍在 Location 头;显式 Accept: text/plain 时响应体直接是 TGT id。casdemo 走 JDBC 认证源(BCrypt)。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('创建 TGT 应 201 Created', function () { pm.expect(pm.response.code).to.eql(201); });",
+                  "const loc = pm.response.headers.get('Location') || '';",
+                  "pm.test('Location 应指向 /v1/tickets/TGT-…', function () { pm.expect(loc).to.match(/\\/v1\\/tickets\\/TGT-[^/]+$/); });",
+                  "pm.test('Accept: text/plain 时响应体就是 TGT id', function () { pm.expect(pm.response.text().trim()).to.match(/^TGT-/); });",
+                  "if (loc) {",
+                  "  pm.collectionVariables.set('restTgtUrl', loc);",
+                  "  const tgt = pm.response.text().trim().startsWith('TGT-') ? pm.response.text().trim() : loc.split('/').pop();",
+                  "  pm.collectionVariables.set('restTgt', tgt);",
+                  "  console.log('TGT URL =', loc, 'TGT =', tgt);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST2 · POST /v1/tickets/{TGT}(换 ST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{restTgtUrl}}",
+              "host": [
+                "{{restTgtUrl}}"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "service",
+                  "value": "{{service}}"
+                }
+              ]
+            },
+            "description": "使用上一步 Location 回填的 {{restTgtUrl}};service 必须在 CAS 服务注册表内(默认 {{service}}=http://localhost:8085/login/cas)。ST 一次性,下一步立即校验。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('换 ST 应 200', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "const st = pm.response.text().trim();",
+                  "pm.test('响应体即 ST(ST- 开头)', function () { pm.expect(st).to.match(/^ST-/); });",
+                  "if (st.startsWith('ST-')) {",
+                  "  pm.collectionVariables.set('restSt', st);",
+                  "  console.log('ST =', st);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST3 · p3/serviceValidate(REST ST 校验 + 属性)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{casBase}}/p3/serviceValidate?service={{service}}&ticket={{restSt}}",
+              "host": [
+                "localhost"
+              ],
+              "port": "8084",
+              "path": [
+                "cas",
+                "p3",
+                "serviceValidate"
+              ],
+              "query": [
+                {
+                  "key": "service",
+                  "value": "{{service}}"
+                },
+                {
+                  "key": "ticket",
+                  "value": "{{restSt}}"
+                }
+              ]
+            },
+            "description": "REST 票据与浏览器链路走同一套认证/属性释放策略;校验成功应含 cas:authenticationSuccess 与 cas:attributes。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('serviceValidate 应 200', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "const t = pm.response.text();",
+                  "pm.test('REST 换出的 ST 校验应成功', function () { pm.expect(t).to.include('cas:authenticationSuccess'); });",
+                  "pm.test('应释放 username/displayName/email/phone', function () {",
+                  "  pm.expect(t).to.include('<cas:user>casdemo</cas:user>');",
+                  "  pm.expect(t).to.include('displayName');",
+                  "  pm.expect(t).to.include('casdemo@example.local');",
+                  "  pm.expect(t).to.include('13800138000');",
+                  "});",
+                  "pm.test('密码/哈希绝不能释放给客户端', function () {",
+                  "  pm.expect(t.indexOf('password') < 0 && t.indexOf('$2a$') < 0).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST4 · DELETE /v1/tickets/{TGT}(销毁 TGT)",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{restTgtUrl}}",
+              "host": [
+                "{{restTgtUrl}}"
+              ]
+            },
+            "description": "REST 登出等价于销毁 TGT;对应 it 测试中的 DELETE /v1/tickets/{TGT}。注意该端点 produces=application/json,不要显式带 Accept: text/plain(会 406);Postman 默认 Accept: */* 即可。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('销毁 TGT 应 200', function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST5 · GET /v1/tickets/{TGT}(销毁后状态 404)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{restTgtUrl}}",
+              "host": [
+                "{{restTgtUrl}}"
+              ]
+            },
+            "description": "验证 REST4 确实销毁了 TGT(有效时 GET 状态应为 200)。状态查询同样返回 JSON,不要带 Accept: text/plain。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('已销毁 TGT 状态查询应 404', function () { pm.expect(pm.response.code).to.eql(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST6 · POST /v1/tickets(restdemo · REST 认证源换 TGT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{casBase}}/v1/tickets",
+              "host": [
+                "localhost"
+              ],
+              "port": "8084",
+              "path": [
+                "cas",
+                "v1",
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{restUsername}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "description": "前置:cas-client(8085)在场。restdemo 不在 H2,JDBC 未命中后由 cas.authn.policy.any 放行到 cas.authn.rest[0];CAS 以 Basic Auth POST 到 http://localhost:8085/rest-auth/users/authenticate,200 + CAS SimplePrincipal JSON 即认证成功。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('REST 认证源账号换 TGT 应 201', function () { pm.expect(pm.response.code).to.eql(201); });",
+                  "const loc = pm.response.headers.get('Location') || '';",
+                  "pm.test('Location 应指向 /v1/tickets/TGT-…', function () { pm.expect(loc).to.match(/\\/v1\\/tickets\\/TGT-[^/]+$/); });",
+                  "if (loc) {",
+                  "  pm.collectionVariables.set('restAuthTgtUrl', loc);",
+                  "  pm.collectionVariables.set('restAuthTgt', pm.response.text().trim());",
+                  "  console.log('REST 认证源 TGT =', pm.response.text().trim());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST7 · POST /v1/tickets/{TGT}(REST 认证源换 ST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{restAuthTgtUrl}}",
+              "host": [
+                "{{restAuthTgtUrl}}"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "service",
+                  "value": "{{service}}"
+                }
+              ]
+            },
+            "description": "使用 REST6 得到的 {{restAuthTgtUrl}} 换取 ST。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('REST 认证源账号换 ST 应 200', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "const st = pm.response.text().trim();",
+                  "pm.test('响应体即 ST(ST- 开头)', function () { pm.expect(st).to.match(/^ST-/); });",
+                  "if (st.startsWith('ST-')) { pm.collectionVariables.set('restAuthSt', st); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST8 · p3/serviceValidate(REST 认证源 ST 属性校验)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{casBase}}/p3/serviceValidate?service={{service}}&ticket={{restAuthSt}}",
+              "host": [
+                "localhost"
+              ],
+              "port": "8084",
+              "path": [
+                "cas",
+                "p3",
+                "serviceValidate"
+              ],
+              "query": [
+                {
+                  "key": "service",
+                  "value": "{{service}}"
+                },
+                {
+                  "key": "ticket",
+                  "value": "{{restAuthSt}}"
+                }
+              ]
+            },
+            "description": "REST 认证源返回的 CAS SimplePrincipal JSON 中 attributes 已转换为 CAS 属性,随 ST 校验释放给客户端。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('serviceValidate 应 200', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "const t = pm.response.text();",
+                  "pm.test('REST 认证源码 ST 校验成功且 principal=restdemo', function () {",
+                  "  pm.expect(t).to.include('cas:authenticationSuccess');",
+                  "  pm.expect(t).to.include('<cas:user>restdemo</cas:user>');",
+                  "});",
+                  "pm.test('应释放 REST 用户服务返回的属性(username/email/phone)', function () {",
+                  "  pm.expect(t).to.include('restdemo@example.local');",
+                  "  pm.expect(t).to.include('13700137000');",
+                  "});",
+                  "pm.test('密码/哈希绝不能释放给客户端', function () {",
+                  "  pm.expect(t.indexOf('password') < 0 && t.indexOf('$2a$') < 0).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST9 · DELETE /v1/tickets/{TGT}(清理 REST 认证源 TGT)",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{restAuthTgtUrl}}",
+              "host": [
+                "{{restAuthTgtUrl}}"
+              ]
+            },
+            "description": "清理 REST6 创建的 TGT。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('销毁 REST 认证源 TGT 应 200', function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST10 · POST /v1/tickets(错误凭据 → 401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{casBase}}/v1/tickets",
+              "host": [
+                "localhost"
+              ],
+              "port": "8084",
+              "path": [
+                "cas",
+                "v1",
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{restUsername}}"
+                },
+                {
+                  "key": "password",
+                  "value": "wrong-password"
+                }
+              ]
+            },
+            "description": "JDBC 未命中 → REST 用户服务返回 401 → CAS 整体认证失败返回 401(而不是 500 或 HTML 登录页)。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('错误凭据换票应 401', function () { pm.expect(pm.response.code).to.eql(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "REST11 · POST /v1/users(直接校验凭据 JSON)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{casBase}}/v1/users",
+              "host": [
+                "localhost"
+              ],
+              "port": "8084",
+              "path": [
+                "cas",
+                "v1",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{restUsername}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "description": "不发行票据,直接校验凭据并返回 AuthenticationResult JSON(authentication.principal、successfulAuthenticationHandlers 等)。restdemo 同样走 REST 认证源;响应含 @class 多态类型标识属正常。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('/v1/users 校验通过应 200', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "const t = pm.response.text();",
+                  "pm.test('返回认证结果 JSON 且 principal=restdemo', function () {",
+                  "  pm.expect(t).to.include('DefaultAuthentication');",
+                  "  pm.expect(t).to.include('restdemo');",
+                  "  pm.expect(t).to.include('restAuthenticationHandler');",
+                  "});",
+                  "pm.test('响应中不得出现密码哈希', function () {",
+                  "  pm.expect(t.indexOf('password') < 0 && t.indexOf('$2a$') < 0).to.be.true;",
                   "});"
                 ]
               }

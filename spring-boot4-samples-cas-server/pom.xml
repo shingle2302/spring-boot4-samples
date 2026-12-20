@@ -179,6 +179,23 @@
             <groupId>org.apereo.cas</groupId>
             <artifactId>cas-server-support-jdbc</artifactId>
         </dependency>
+        <!-- REST 能力(两种):
+             1) cas-server-support-rest: 自动装配 /cas/v1/tickets(TGT/ST 票据 API)与 /cas/v1/users
+             2) cas-server-support-rest-authentication: REST 认证源(cas.authn.rest[0].*),
+                委托外部用户服务以 Basic Auth 校验账号密码并返回 CAS Principal JSON -->
+        <dependency>
+            <groupId>org.apereo.cas</groupId>
+            <artifactId>cas-server-support-rest</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apereo.cas</groupId>
+            <artifactId>cas-server-support-rest-authentication</artifactId>
+        </dependency>
+        <!-- RestSupportConfig 引用 DefaultAuthentication 做 Jackson MixIn -->
+        <dependency>
+            <groupId>org.apereo.cas</groupId>
+            <artifactId>cas-server-core-authentication-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>

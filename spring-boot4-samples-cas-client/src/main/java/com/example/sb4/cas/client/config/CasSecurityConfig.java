@@ -187,10 +187,16 @@ public class CasSecurityConfig {
                 // 兜底浏览器链:除代理路径外的全部请求(链声明/装配顺序不再决定归属)
                 .securityMatcher(RequestMatchers.not(
                         PathPatternRequestMatcher.pathPattern("/proxy-api/**")))
+                // REST 用户服务供 CAS REST 认证源以 Basic Auth 调用(无会话/无 Cookie),
+                // 不走 CSRF;同时保留服务端自己解析 Basic 头做凭据校验
+                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                        PathPatternRequestMatcher.pathPattern("/rest-auth/**")))
                 .authorizeHttpRequests(a -> a
                         // 错误 dispatch(/error)必须放行,否则任何链内异常都会被兜底链
                         // 用 CAS 登录 302 掩盖(经典生产坑)
                         .requestMatchers(PathPatternRequestMatcher.pathPattern("/error")).permitAll()
+                        // REST 认证源演示端点:机器调用,凭据校验在控制器内用 Basic Auth 完成
+                        .requestMatchers(PathPatternRequestMatcher.pathPattern("/rest-auth/**")).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint)
                         // 踩坑(实测 Whitelabel 403):浏览器停留的旧页面(应用重启/会话过期/

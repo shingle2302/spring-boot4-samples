@@ -34,11 +34,11 @@
 
 | 文件 | 作用 |
 |---|---|
-| `application.properties` | 端口/前缀、JSON 服务注册表、JDBC 认证源、JPA 票据库、密钥(全部支持环境变量覆盖) |
+| `application.properties` | 端口/前缀、JSON 服务注册表、JDBC + REST 双认证源、JPA 票据库、密钥(全部支持环境变量覆盖) |
 | `services/*.json` | CAS 服务注册表:8085 客户端的 service 正则、属性释放(ReturnAll)、代理策略(PT 目标限制 8085) |
 | `sql/accounts.sql` | H2 认证库幂等建表 + 种子账号(BCrypt) |
 | `META-INF/spring.factories` | 生产配置守卫 `CasProductionConfigGuard` 注册(EnvironmentPostProcessor) |
-| `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` | `RootRedirectConfig` 注册(根路径 `/` → `/cas/login`) |
+| `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` | `RootRedirectConfig`(根路径 `/` → `/cas/login`)、`RestSupportConfig`(票据序列化忽略认证 failures)注册 |
 | `static/css/custom.css` | 全局主题样式:去岩石背景、隐藏官方顶栏/页脚与顶栏 64px 占位(所有视图生效) |
 | `static/css/sb4-auth.css` | 登录页与登录成功页共用的品牌主题样式(卡片、页签、输入框、属性表、响应式) |
 | `templates/cas-theme-custom/login/casLoginView.html` | 自定义登录页主题(品牌化 UI,演示默认启用) |
@@ -77,6 +77,107 @@
 - **登录交互增强**:页签支持键盘左右方向键切换;密码框有显示/隐藏切换;演示凭据条支持"填入"一键填充
   当前页签的演示凭据;前端校验错误用页内提示条展示(不再 `alert`)。
 
+### RESTful 认证能力(两种均支持)
+
+pom 引入两个模块:`cas-server-support-rest`(REST 协议票据 API)与
+`cas-server-support-rest-authentication`(REST 认证源)。
+
+**1) REST 票据 API(无头客户端,自动装配、无需开关):**
+
+| 方法与路径 | 语义 |
+|---|---|
+| `POST /cas/v1/tickets` | 表单 `username`/`password` 换 TGT,成功 `201` + `Location`;`Accept: text/plain` 时 body 即 TGT id |
+| `POST /cas/v1/tickets/{TGT}` | 表单 `service` 换 ST,成功 `200`,响应体即 ST |
+| `GET /cas/v1/tickets/{TGT}` | 查询 TGT 状态(有效 200 / 无效 404),返回 JSON |
+| `DELETE /cas/v1/tickets/{TGT}` | 销毁 TGT(单点登出),成功 `200`,返回 JSON(单点登出请求列表) |
+| `POST /cas/v1/users` | 表单/JSON `username`/`password` 直接校验凭据,返回 `AuthenticationResult` JSON |
+
+```bash
+# 换 TGT(Accept: text/plain → body 直接是 TGT id;不加则返回 HTML 的 TGT Created 页,id 在 Location)
+TGT=$(curl -sk -X POST https://localhost:8084/cas/v1/tickets \
+  -H 'Accept: text/plain' -d 'username=casdemo&password=Sb4Demo!2028')
+ST=$(curl -sk -X POST "https://localhost:8084/cas/v1/tickets/$TGT" \
+  -H 'Accept: text/plain' -d 'service=http%3A%2F%2Flocalhost%3A8085%2Flogin%2Fcas')
+curl -sk "https://localhost:8084/cas/p3/serviceValidate?service=http%3A%2F%2Flocalhost%3A8085%2Flogin%2Fcas&ticket=$ST"
+# 销毁 TGT(注意 DELETE/状态查询 produces JSON,别带 Accept: text/plain,否则 406)
+curl -sk -X DELETE -H 'Accept: application/json' "https://localhost:8084/cas/v1/tickets/$TGT"
+```
+
+**2) REST 认证源(委托外部用户服务校验):**
+
+CAS 以 HTTP Basic Auth 向 `cas.authn.rest[0].uri` 发起 `POST`;外部服务校验通过返回
+`200` + CAS `SimplePrincipal` JSON,失败返回 404(账号不存在 → `AccountNotFoundException`)/
+401(密码错误 → `FailedLoginException`)。响应 JSON 必须是(CAS 端默认多态类型
+`DefaultTyping.NON_FINAL` + `As.PROPERTY` 要求):
+
+```json
+{
+  "@class": "org.apereo.cas.authentication.principal.SimplePrincipal",
+  "id": "restdemo",
+  "attributes": {
+    "@class": "java.util.LinkedHashMap",
+    "username": ["java.util.ArrayList", ["restdemo"]],
+    "displayName": ["java.util.ArrayList", ["样例 REST 用户"]],
+    "email": ["java.util.ArrayList", ["restdemo@example.local"]],
+    "phone": ["java.util.ArrayList", ["13700137000"]]
+  }
+}
+```
+
+演示用用户服务由 `cas-client` 的 `POST /rest-auth/users/authenticate` 提供(仅收录 `restdemo`,
+支持账号/邮箱/手机号,密码同演示密语;生产改 `CAS_DEMO_REST_AUTH_URI` 指向真实用户服务即可)。
+
+**3) 多认证源共存(JDBC + REST):**
+
+- `cas.authn.policy.any.enabled=true` + `cas.authn.jdbc.query[0].order=100`、
+  `cas.authn.rest[0].order=200`:按序尝试,前一个失败由 `any` 策略放行到下一个,任一成功即止。
+  JDBC 账号 `casdemo`/`employee` 走 JDBC(首个成功即停,不会调用 REST 服务),REST 账号 `restdemo`
+  在 JDBC 未命中后走 REST 源。
+- 因此 `restdemo` 登录要求 cas-client(8085)在场;仅用 JDBC 账号时可不启动 cas-client。
+
+#### REST 接入踩坑实录(2026-12-20,均有实测证据)
+
+1. **REST 协议与 REST 认证源是两个独立模块**:`cas-server-support-rest` 自动装配 `/v1/tickets`、
+   `/v1/users`(无配置开关);`cas-server-support-rest-authentication` 才提供 `cas.authn.rest[0].*`。
+   自定义自动配置同样要进 `AutoConfiguration.imports`(`CasWebApplication` 只扫描
+   `org.apereo.cas.web` 包);自定义类引用 CAS 内部类型(`DefaultAuthentication`)时,必须在 pom
+   显式补 `cas-server-core-authentication-api` 编译依赖,否则编译报"找不到符号"。
+2. **Accept 决定 TGT 响应形态**:POST `/v1/tickets` 默认 `Accept: */*` 或 `text/html` 时返回
+   HTML 的 "TGT Created" 表单页,TGT id 仍在 `Location` 响应头;要 body 直接拿 TGT id 需显式
+   `Accept: text/plain`。换 ST 响应体本就是 ST。而 `DELETE /v1/tickets/{TGT}` 与 TGT 状态查询
+   `produces=application/json`,显式带 `Accept: text/plain` 会 406(实测 406;Postman 用默认 `*/*` 即可)。
+3. **REST 认证响应 JSON 的多态类型必须写全**:CAS 用开启默认类型的 Jackson 反序列化 `Principal`。
+   只给 root `@class` 不够:
+   - `attributes` 是 `Map` 接口,缺 `"@class":"java.util.LinkedHashMap"` 报
+     `missing type id property '@class' (for POJO property 'attributes')`;
+   - 属性值是 `List<Object>`,直接写 `["restdemo"]` 会把 `restdemo` 当类型 id,报
+     `Could not resolve type id 'restdemo' as subtype of List<Object>`,必须包成
+     `["java.util.ArrayList", ["restdemo"]]`;
+   - 属性值必须是数组(即使只有一个值);类型标识 `@class` 会被 Jackson 消费,不会变成释放给客户端的属性。
+4. **演示密码哈希复制笔误曾让 REST 源一律 401**:cas-client 控制器里的 BCrypt 哈希从 `accounts.sql`
+   复制时错了一个字符(`...BCXrca...` 写成 `...BCRrca...`),CAS 日志表现为 REST 源返回 401。
+   演示服务只存 BCrypt 哈希、不存明文;复制哈希务必用真实密码比对验证。
+5. **cas-client 的 REST 用户服务要走浏览器安全链的放行**:除 `/proxy-api/**` 外的请求都归浏览器链,
+   `/rest-auth/**` 必须 `permitAll()` 且对 POST 豁免 CSRF,否则 CAS 回调会收到 302/403 而不是 JSON;
+   控制器自行解析 `Authorization: Basic`(机器调用、无会话/无 Cookie)。cas-client 可执行 jar 是
+   `target/*-exec.jar`(`*-SNAPSHOT.jar` 无主清单)。
+6. **多处理器回退默认不会自动继续**:CAS 默认无认证策略时,首个处理器抛异常就终止整条链(不会尝试
+   下一个);必须显式 `cas.authn.policy.any.enabled=true`(默认 `try-all=false`:首个成功即停,
+   失败才续跑),并给每个处理器设唯一 `name` 与明确 `order`。若顺序设反(REST 在前),每个 JDBC
+   登录都会先多打一次 REST 用户服务。
+7. **回退链的成功认证会携带前面处理器的 failures,JPA 票据注册表因此 500/超长**:这是本次最隐蔽的坑。
+   成功兜底后 `DefaultAuthentication.failures` 保留了 JDBC 的 `AccountNotFoundException` /
+   `EmptyResultDataAccessException`。JPA 票据把 TGT 序列化为 JSON 写入固定
+   `BODY VARCHAR(32000)`:
+   - JDBC 在前时,异常 cause 链自引用触发 `Direct self-reference leading to cycle`,换票直接 500;
+   - 把 REST 调前面虽绕开自引用,但普通异常序列化出的完整堆栈仍约 35KB,超过 `VARCHAR(32000)`
+     入库失败(`Value too long for column "BODY..."`),且每张 TGT 都带上万字节垃圾堆栈。
+   正解不是换顺序,而是 `RestSupportConfig` 里的 `JacksonObjectMapperCustomizer` Bean:给
+   `DefaultAuthentication` 注册 MixIn `@JsonIgnoreProperties({"failures"})`,票据序列化/反序列化
+   都忽略 `failures`(票据本身不需要它;失败细节仍在日志/审计里)。CAS 的 `JacksonObjectMapperFactory`
+   会自动发现该 Bean 并应用于票据序列化器(注意 Jackson 3 的 databind 包是 `tools.jackson.databind`,
+   注解仍是 `com.fasterxml.jackson.annotation`,customizer 返回 `MapperBuilder<?, ?>`)。
+
 CAS 8 主题机制与本仓库踩坑(均有实测证据):
 
 - **模板路径**:主题模板放 `templates/<theme-name>/<视图名>`。登录视图名是 `login/casLoginView`
@@ -105,8 +206,9 @@ CAS 8 主题机制与本仓库踩坑(均有实测证据):
 
 | 账号 | 手机号 | 邮箱 | 密码 | 说明 |
 |---|---|---|---|---|
-| `casdemo` | `13800138000` | `casdemo@example.local` | `Sb4Demo!2028` | 普通用户(演示密语,与我仓其它模块一致) |
-| `employee` | `13900139000` | `employee@example.local` | `Sb4Demo!2028` | 员工(同密码,验证批量) |
+| `casdemo` | `13800138000` | `casdemo@example.local` | `Sb4Demo!2028` | 普通用户(演示密语,与我仓其它模块一致,JDBC 源) |
+| `employee` | `13900139000` | `employee@example.local` | `Sb4Demo!2028` | 员工(同密码,验证批量,JDBC 源) |
+| `restdemo` | `13700137000` | `restdemo@example.local` | `Sb4Demo!2028` | 演示 REST 认证源账号(仅存在于 cas-client REST 用户服务,不在 H2) |
 
 三种标识(账号/手机号/邮箱)均可登录同一账号,密码通用。H2 内存库 + `DB_CLOSE_DELAY=-1`:
 进程存活期数据稳定;重启即重置(RUNSCRIPT 幂等)。

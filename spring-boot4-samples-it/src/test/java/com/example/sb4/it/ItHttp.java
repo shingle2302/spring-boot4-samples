@@ -61,6 +61,10 @@ final class ItHttp {
                 .POST(HttpRequest.BodyPublishers.ofString(form)));
     }
 
+    Resp delete(String url) throws Exception {
+        return call(HttpRequest.newBuilder(URI.create(url)).DELETE());
+    }
+
     private Resp call(HttpRequest.Builder builder) throws Exception {
         URI url = URI.create(builder.build().uri().toString());
         String hostPort = url.getAuthority();

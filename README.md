@@ -77,9 +77,16 @@ open http://localhost:8085/
 自动化联调:`./mvnw -f spring-boot4-samples-it/pom.xml test` 中的
 `CasFullFlowIntegrationTest` 会起 8085 并真实走"登录 ST 验证 → 8085 会话与
 属性释放 → PT 申请与校验 → SSO 复用(免登录二次跳)→ SLO 推送摧毁本地会话"
-七跳;**CAS(8084)不在场时整类自动跳过**,日常 `./mvnw test` 回归零影响。
+七跳,以及 REST 票据 API + REST 认证源联合流程;**CAS(8084)不在场时整类自动跳过**,
+日常 `./mvnw test` 回归零影响。
 
-手工/演示联调用 Postman 集合(语义等价于七跳,28 条断言):
+CAS 同时支持两种 REST 能力(配置与踩坑见 `spring-boot4-samples-cas-server/README.md`):
+- REST 票据 API:`POST /cas/v1/tickets` 换 TGT → 换 ST → `/p3/serviceValidate`,
+  支持 `DELETE /v1/tickets/{TGT}` 与 `POST /cas/v1/users`;
+- REST 认证源:`cas.authn.rest[0]` 回调外部用户服务(Basic Auth + CAS Principal JSON),
+  演示由 cas-client(8085)的 `/rest-auth/users/authenticate` 提供 `restdemo` 账号。
+
+手工/演示联调用 Postman 集合(浏览器七跳 + 协议端点直验 + REST1~REST11):
 `postman/cas-sso.postman_collection.json`,说明见 `postman/README.md`。
 
 生产化提示:两模块的全部密钥/拓扑都有环境变量出口(见各模块 README);

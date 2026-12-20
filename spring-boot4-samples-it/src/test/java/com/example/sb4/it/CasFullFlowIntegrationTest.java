@@ -153,6 +153,77 @@ class CasFullFlowIntegrationTest {
         assertTrue(sessionDestroyed, "CAS 推送 SLO 应摧毁 8085 本地会话(最终应是 302)");
     }
 
+    /**
+     * 两种 REST 能力联调:
+     * <ol>
+     *   <li>REST 票据 API(/v1/tickets):JDBC 账号换 TGT → 换 ST → /p3/serviceValidate 带属性 → 删除 TGT;</li>
+     *   <li>REST 认证源:restdemo 只存在于 cas-client 的 /rest-auth/users/authenticate,
+     *       经 CAS 的 cas.authn.rest[0] 认证后同样能换到 TGT/ST,且属性随票释放;</li>
+     *   <li>错误凭据经 REST 接口应 401。</li>
+     * </ol>
+     */
+    @Test
+    void restfulTicketApiAndRestAuthenticationSourceFlow() throws Exception {
+        String service = CLIENT + "/";
+
+        // 1) REST 票据 API:JDBC 账号 casdemo 换 TGT
+        ItHttp.Resp tgtResp = browser.postForm(CAS + "/v1/tickets",
+                "username=" + enc(LOGIN_USER) + "&password=" + enc(LOGIN_PASSWORD));
+        assertEquals(201, tgtResp.status(), "REST 创建 TGT 应 201:" + tgtResp.status() + ";body=" + tgtResp.body());
+        assertNotNull(tgtResp.location(), "REST 创建 TGT 应返回 Location");
+        String tgtId = tgtResp.location().substring(tgtResp.location().lastIndexOf('/') + 1);
+        assertTrue(tgtId.startsWith("TGT-"), "TGT id 应以 TGT- 开头:" + tgtId);
+
+        // TGT 换 ST
+        ItHttp.Resp stResp = browser.postForm(tgtResp.location(), "service=" + enc(service));
+        assertEquals(200, stResp.status(), "REST 换 ST 应 200:" + stResp.status() + ";body=" + stResp.body());
+        String stId = stResp.body().trim();
+        assertTrue(stId.startsWith("ST-"), "ST 应以 ST- 开头:" + stId);
+
+        // ST 走标准 CAS 协议校验,应释放全部属性
+        ItHttp.Resp validate = browser.get(CAS + "/p3/serviceValidate?service=" + enc(service)
+                + "&ticket=" + enc(stId));
+        assertEquals(200, validate.status(), "serviceValidate 应 200:" + validate.status());
+        assertTrue(validate.body().contains("cas:authenticationSuccess"), "ST 校验应成功:" + validate.body());
+        assertTrue(validate.body().contains("casdemo") && validate.body().contains("displayName")
+                        && validate.body().contains("email") && validate.body().contains("phone"),
+                "REST 票据验证应释放属性:" + validate.body());
+
+        // 删除 TGT(DELETE /v1/tickets/{TGT}),随后状态查询应 404
+        ItHttp.Resp deleted = browser.delete(tgtResp.location());
+        assertEquals(200, deleted.status(), "REST 删除 TGT 应 200:" + deleted.status());
+        assertEquals(404, browser.get(tgtResp.location()).status(), "已销毁 TGT 状态查询应 404");
+
+        // 2) REST 认证源:restdemo 不在 JDBC,由 cas-client REST 用户服务认证
+        ItHttp.Resp restTgt = browser.postForm(CAS + "/v1/tickets",
+                "username=" + enc("restdemo") + "&password=" + enc(LOGIN_PASSWORD));
+        assertEquals(201, restTgt.status(),
+                "REST 认证源账号应能换到 TGT:" + restTgt.status() + ";body=" + restTgt.body());
+        assertNotNull(restTgt.location());
+        ItHttp.Resp restSt = browser.postForm(restTgt.location(), "service=" + enc(service));
+        assertEquals(200, restSt.status(), "REST 认证源账号换 ST 应 200:" + restSt.status());
+        String restStId = restSt.body().trim();
+        assertTrue(restStId.startsWith("ST-"), "ST 应以 ST- 开头:" + restStId);
+
+        ItHttp.Resp restValidate = browser.get(CAS + "/p3/serviceValidate?service=" + enc(service)
+                + "&ticket=" + enc(restStId));
+        assertEquals(200, restValidate.status());
+        assertTrue(restValidate.body().contains("cas:authenticationSuccess"), "REST 认证源码 ST 校验应成功:" + restValidate.body());
+        assertTrue(restValidate.body().contains("restdemo") && restValidate.body().contains("restdemo@example.local")
+                        && restValidate.body().contains("13700137000"),
+                "REST 认证源应释放 username/email/phone 属性:" + restValidate.body());
+        assertEquals(200, browser.delete(restTgt.location()).status(), "REST 认证源 TGT 应可删除");
+
+        // 3) 错误凭据:JDBC 失败 → REST 源 401 → 整体 401
+        ItHttp.Resp bad = browser.postForm(CAS + "/v1/tickets",
+                "username=" + enc("restdemo") + "&password=" + enc("wrong-password"));
+        assertEquals(401, bad.status(), "错误凭据 REST 换票应 401:" + bad.status() + ";body=" + bad.body());
+    }
+
+    private static String enc(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
     /** 解析登录页主表单:动作 + 全部隐藏域(execution、csrfToken 等)+ 用户名密码字段名。 */
     private static final Pattern HIDDEN =
             Pattern.compile("<input[^>]*type=\"hidden\"[^>]*name=\"([^\"]+)\"[^>]*value=\"([^\"]*)\"",
