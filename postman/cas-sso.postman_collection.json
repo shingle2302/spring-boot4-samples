@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "e1f5a6c0-c4a5-4b30-a530-c4a5s5o0lash0",
     "name": "spring-boot4-samples · CAS SSO 全链路(8084+8085)",
-    "description": "真实 Apereo CAS 8.1(8084,HTTPS 自签)+ 官方 spring-security-cas 客户端(8085,HTTP)的联调用集合。\n\n前置:两服务已在场(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8084/cas/login → 200;自签证书需在 Postman 设置中关闭 SSL 校验)。\n\n运行方式:按文件夹顺序逐个 Send;Postman 自动维护 localhost 的 Cookie 罐(TGC 路径 /cas/ 与两个域的 JSESSIONID 各归各处,勿手动清空)。\n\n关键事实(与仓库实施实录一致):\n- 登录页的 webflow execution 每次会变换,跳1 取值回填跳2;\n- 登录成功 = 302,Location 携带 ST;ST 一次性,先直验再建会话,反之照常;\n- 8085 浏览器链 CSRF 开启:/pt-call 与本地 /logout 必须回填 _csrf(跳3 从首页表单爬出);\n- PT 兑换端点是{{casBase}}/proxy(/p3 下无 proxy);PT 直验走 /p3/proxyValidate;\n- CAS 为 HTTPS 自签证书(演示用),TGC 已带 Secure/HttpOnly/SameSite;生产换 CA 证书。\nRESTful 认证(文件夹 ③,两种能力都要):\n- REST 票据 API(无需 Cookie/CSRF):POST {{casBase}}/v1/tickets 换 TGT(201 + Location;Accept: text/plain 时响应体即 TGT id)→ POST {{casBase}}/v1/tickets/{TGT} 换 ST(200,响应体即 ST)→ /p3/serviceValidate 校验 → DELETE 销毁 TGT;销毁后 GET 状态应为 404。\n- REST 认证源:casdemo 走 JDBC;restdemo 不在 H2,由 CAS 以 Basic Auth 调用 cas-client(8085)的 /rest-auth/users/authenticate 校验通过(需 cas-client 在场)。错误凭据整体返回 401。\n- 集合内新增变量:restUsername=restdemo,运行 REST 请求后自动回填 restTgtUrl/restSt/restAuthTgtUrl/restAuthSt。\n- REST 票据接口另支持 POST {{casBase}}/v1/users 直接校验凭据并返回 AuthenticationResult JSON(见 REST11)。",
+    "description": "真实 Apereo CAS 8.1(8084,HTTPS 自签)+ 官方 spring-security-cas 客户端(8085,HTTP)的联调用集合。\n\n前置:两服务已在场(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8084/cas/login → 200;cas-client 启动 JVM 需信任服务端自签库 cas.p12,见 postman/README.md;Postman 设置中关闭 SSL 校验)。\n\n环境变量(可选):集合内已内嵌 Collection Variables,不建 Environment 也能直接跑;如需 Environment 请额外导入 postman/cas-sso.postman_environment.json 并选中「CAS SSO 本地联调」。所有请求 URL 的 host/path/query 全由变量驱动(无硬编码 localhost),打开应显示 {{casBase}}/{{clientBase}} 等变量。\n\n运行方式:按文件夹顺序逐个 Send(也可用 Collection Runner 按顺序跑完整集合);所有票据与键均由前序请求的 Tests 自动回填(execution、st、clientCsrf、pt、REST 的 TGT/ST),无需手动复制。Postman 自动维护 localhost 的 Cookie 罐(TGC 路径 /cas/ 与两个域的 JSESSIONID 各归各处,勿手动清空)。\n\n关键事实(与仓库实施实录一致):\n- 登录页的 webflow execution 每次会变换,跳1 取值回填跳2;\n- 登录成功 = 302,Location 携带 ST;ST 一次性,先直验再建会话,反之照常;\n- 8085 浏览器链 CSRF 开启:/pt-call 与本地 /logout 必须回填 _csrf(跳3 从首页表单爬出);\n- PT 兑换端点是{{casBase}}/proxy(/p3 下无 proxy;PGT 只在客户端内存,真实兑换由跳5内部完成);跳5 响应 data-pt 自动回填 pt,PT 一次性(跳5已消费),② 的 /p3/proxyValidate 直验通常返回 INVALID_TICKET 属预期;\n- CAS 为 HTTPS 自签证书(演示用),TGC 已带 Secure/HttpOnly/SameSite;生产换 CA 证书。\nRESTful 认证(文件夹 ③,两种能力都要):\n- REST 票据 API(无需 Cookie/CSRF):POST {{casBase}}/v1/tickets 换 TGT(201 + Location;Accept: text/plain 时响应体即 TGT id)→ POST {{casBase}}/v1/tickets/{TGT} 换 ST(200,响应体即 ST)→ /p3/serviceValidate 校验 → DELETE 销毁 TGT;销毁后 GET 状态应为 404。\n- REST 认证源:casdemo 走 JDBC;restdemo 不在 H2,由 CAS 以 Basic Auth 调用 cas-client(8085)的 /rest-auth/users/authenticate 校验通过(需 cas-client 在场)。错误凭据整体返回 401。\n- 集合内变量:restUsername=restdemo,运行 REST 请求后自动回填 restTgtUrl/restSt/restAuthTgtUrl/restAuthSt。\n- REST 票据接口另支持 POST {{casBase}}/v1/users 直接校验凭据并返回 AuthenticationResult JSON(见 REST11)。",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -53,7 +53,7 @@
     },
     {
       "key": "pt",
-      "value": "<从 8084 DEBUG 日志的 PT-… 粘贴>",
+      "value": "",
       "type": "string"
     },
     {
@@ -104,11 +104,9 @@
             "url": {
               "raw": "{{casBase}}/login?service={{service}}",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "login"
               ],
               "query": [
@@ -149,11 +147,9 @@
             "url": {
               "raw": "{{casBase}}/login?service={{service}}",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "login"
               ],
               "query": [
@@ -184,7 +180,6 @@
                 }
               ]
             },
-            "followRedirects": false,
             "description": "JDBC(BCrypt)认证 + TGC 下发。跟随重定向会把 ST 直接消费掉,这里关掉并保留一次性的 ST。响应 302,Location = 指向 8085 的含票据回跳;Tests 拆出 ST 存变量。"
           },
           "event": [
@@ -204,7 +199,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
         },
         {
           "name": "跳3 · 用 ST 建立客户端会话",
@@ -213,9 +211,8 @@
             "url": {
               "raw": "{{clientBase}}/login/cas?ticket={{st}}",
               "host": [
-                "localhost"
+                "{{clientBase}}"
               ],
-              "port": "8085",
               "path": [
                 "login",
                 "cas"
@@ -252,11 +249,7 @@
             "url": {
               "raw": "{{clientBase}}/",
               "host": [
-                "localhost"
-              ],
-              "port": "8085",
-              "path": [
-                "/"
+                "{{clientBase}}"
               ]
             },
             "description": "带会话再访首页:显示 CAS 断言 principal、释放属性表。Tests 校验 JDBC 属性释放(displayName / email)的产物。"
@@ -289,9 +282,8 @@
             "url": {
               "raw": "{{clientBase}}/pt-call",
               "host": [
-                "localhost"
+                "{{clientBase}}"
               ],
-              "port": "8085",
               "path": [
                 "pt-call"
               ]
@@ -305,8 +297,7 @@
                 }
               ]
             },
-            "followRedirects": false,
-            "description": "持 PGT 经 {{casBase}}/proxy 兑换 PT,出站调用受 /proxy-api/** 保护的 echo 端点(链 B 校验走 /p3/proxyValidate),代理票据闭环。"
+            "description": "持 PGT 经 {{casBase}}/proxy 兑换 PT,出站调用受 /proxy-api/** 保护的 echo 端点(链 B 校验走 /p3/proxyValidate),代理票据闭环。页面可见文字仍脱敏展示前缀;完整 PT 只写在 data-pt 属性里,本请求 Tests 自动提取并回填集合变量 pt,供 ② p3/proxyValidate 直接使用(无需手动复制)。"
           },
           "event": [
             {
@@ -318,7 +309,10 @@
                   "pm.test('有 PT 结果而无 PT 错误(data-testid=pt-result)', function () {",
                   "  const t = pm.response.text();",
                   "  pm.expect(t.indexOf('data-testid=\"pt-result\"') >= 0 || (t.indexOf('PT-') >= 0 && t.indexOf('pt-error') < 0)).to.be.true;",
-                  "});"
+                  "});",
+                  "const ptm = pm.response.text().match(/data-pt=\"(PT-[^\"]+)\"/);",
+                  "pm.test('已自动提取完整 PT 并回填变量 pt(无需手动复制)', function () { pm.expect(ptm).to.not.eql(null); });",
+                  "if (ptm) { pm.collectionVariables.set('pt', ptm[1]); console.log('PT =', ptm[1]); }"
                 ]
               }
             }
@@ -331,11 +325,9 @@
             "url": {
               "raw": "{{casBase}}/login?service={{service}}",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "login"
               ],
               "query": [
@@ -345,7 +337,6 @@
                 }
               ]
             },
-            "followRedirects": false,
             "description": "不再提交表单:凭 TGC(Cookie 罐自动携带)直接 302 回跳并发放新 ST。这跳证明 SSO 生效;注意此 ST 未被消费。"
           },
           "event": [
@@ -359,7 +350,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
         },
         {
           "name": "跳7 · CAS 登出(触发 SLO)",
@@ -368,15 +362,13 @@
             "url": {
               "raw": "{{casBase}}/logout",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "logout"
               ]
             },
-            "description": "清 TGC + 销毁 TGT,并 back-channel POST logoutRequest 到注册的 service(8085)。Postman 看不见推送回执;桌面端 SLO 是浏览器脚本组合,要验证客户端会话被摧毁请用 it 测试,或观察 8084/8085 日志。"
+            "description": "清 TGC + 销毁 TGT,并 back-channel POST logoutRequest 到注册的 service(8085)。服务端配置 cas.logout.redirect-url=${cas.server.prefix}/login,所以 /logout 先 302 回 /cas/login (Postman 自动跟随,最终 200 是登录页,而不是 CAS 默认的「注销成功」页)。Postman 看不见 SLO 推送回执;桌面端会话摧毁由 it 测试证明。"
           },
           "event": [
             {
@@ -384,14 +376,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('登出页 200', function () { pm.expect(pm.response.code).to.eql(200); });",
-                  "pm.test('页面为「注销成功」', function () { pm.expect(pm.response.text()).to.include('注销成功'); });",
-                  "pm.cookies.jar().get('TGC', function (err, value) {",
-                  "  pm.test('TGC Cookie 已被清空', function () {",
-                  "    if (err) { throw err; }",
-                  "    pm.expect(value === null || value === '' || value === undefined).to.be.true;",
-                  "  });",
-                  "});"
+                  "pm.test('登出后最终落到 CAS 登录页(200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "const t = pm.response.text();",
+                  "pm.test('页面为 CAS 登录页(含 webflow execution 表单)', function () { pm.expect(t).to.include('name=\"execution\"'); });",
+                  "const tgc = pm.cookies.get('TGC');",
+                  "pm.test('TGC Cookie 已被清空', function () { pm.expect(tgc === null || tgc === undefined || tgc === '').to.be.true; });"
                 ]
               }
             }
@@ -410,9 +399,8 @@
             "url": {
               "raw": "{{clientBase}}/logout",
               "host": [
-                "localhost"
+                "{{clientBase}}"
               ],
-              "port": "8085",
               "path": [
                 "logout"
               ]
@@ -426,8 +414,7 @@
                 }
               ]
             },
-            "followRedirects": true,
-            "description": "8085 本地登出成功后跳 8084/cas/logout(等同界面按钮);需要先跑过跳3/跳4 拿有效 _csrf。若跳7 已登出会回到登录页,这是预期。"
+            "description": "8085 本地登出成功后跳 8084/cas/logout(等同界面按钮);需要先跑过跳3/跳4 拿有效 _csrf。若跳7 已登出会经 /cas/logout 302 回到 CAS 登录页,最终 200 登录页,这是预期。"
           },
           "event": [
             {
@@ -436,9 +423,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('登出链终结为 200', function () { pm.expect(pm.response.code).to.eql(200); });",
-                  "pm.test('终点是 CAS 相关页(登出页或登录页)', function () {",
+                  "pm.test('终点是 CAS 登录页/登出页', function () {",
                   "  const b = pm.response.text();",
-                  "  pm.expect(b.indexOf('注销成功') >= 0 || b.indexOf('login') >= 0).to.be.true;",
+                  "  pm.expect(b.indexOf('name=\"execution\"') >= 0 || b.indexOf('注销成功') >= 0 || b.indexOf('login') >= 0).to.be.true;",
                   "});"
                 ]
               }
@@ -449,7 +436,7 @@
     },
     {
       "name": "② 协议端点直验(ST / PT)",
-      "description": "跳过 8085,直接打 CAS 校验协议端点,观察 XML 报文形状。ST 是一次性的:好的素材 = 跳2 响应 Location 里的 ST(在跑跳3 之前)或重新登录一次粘进来。",
+      "description": "跳过 8085,直接打 CAS 校验协议端点,观察 XML 报文形状。ST/PT 均由前序请求自动回填;两者都是一次性的:跳3 会消费 ST、跳5 内部校验会消费 PT,因此本文件夹直验通常看到 failure 报文(属预期);若想看到 success 可重跑跳1/跳3 或手动构造新票据。",
       "item": [
         {
           "name": "p3/serviceValidate(ST 校验)",
@@ -458,11 +445,9 @@
             "url": {
               "raw": "{{casBase}}/p3/serviceValidate?ticket={{st}}&service={{service}}",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "p3",
                 "serviceValidate"
               ],
@@ -510,11 +495,9 @@
             "url": {
               "raw": "{{casBase}}/p3/proxyValidate?ticket={{pt}}&service={{targetService}}",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "p3",
                 "proxyValidate"
               ],
@@ -529,7 +512,7 @@
                 }
               ]
             },
-            "description": "校验 PT。targetService 必须与申请时逐字符一致 = http://localhost:8085/proxy-api/echo(客户端 CasAuthenticationDetailsSource 的推导契约)。默认占位 PT 必然校验失败,可读报文形状。"
+            "description": "校验 PT(变量 pt 由跳5自动提取回填,无需手动复制)。targetService 必须与申请时逐字符一致 = http://localhost:8085/proxy-api/echo(客户端 CasAuthenticationDetailsSource 的推导契约)。PT 一次性:跳5内部已用该 PT 调过 /proxy-api/echo,因此这里通常返回 INVALID_TICKET(预期;参见 ST 直验的双态断言)。"
           },
           "event": [
             {
@@ -538,53 +521,17 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('应为 CAS 协议 XML(serviceResponse)', function () { pm.expect(pm.response.text()).to.include('cas:serviceResponse'); });",
-                  "if (pm.response.text().indexOf('cas:proxySuccess') >= 0 || pm.response.text().indexOf('cas:authenticationSuccess') >= 0) {",
+                  "const pt = pm.collectionVariables.get('pt') || '';",
+                  "pm.test('PT 已由跳5自动回填(PT- 前缀，先跑①的跳5)', function () { pm.expect(pt).to.match(/^PT-/); });",
+                  "const t = pm.response.text();",
+                  "if (t.indexOf('cas:proxySuccess') >= 0 || t.indexOf('cas:authenticationSuccess') >= 0) {",
                   "  pm.test('PT 校验成功', function () {});",
                   "} else {",
-                  "  console.log('PT 无效(占位值预期内):', pm.response.text().slice(0, 160));",
+                  "  pm.test('协议级 failure(单次使用,通常已在跳5内部消费)', function () {",
+                  "    pm.expect(t).to.include('cas:authenticationFailure');",
+                  "  });",
+                  "  console.log('PT 直验失败(预期内,PT 一次性且跳5已调用下游消费):', t.slice(0, 160));",
                   "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "proxy(PGT 兑换 PT,观测用)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{casBase}}/proxy?pgt=<PGT-…手动粘贴>&targetService={{targetService}}",
-              "host": [
-                "localhost"
-              ],
-              "port": "8084",
-              "path": [
-                "cas",
-                "proxy"
-              ],
-              "query": [
-                {
-                  "key": "pgt",
-                  "value": "<PGT-…手动粘贴>"
-                },
-                {
-                  "key": "targetService",
-                  "value": "{{targetService}}"
-                }
-              ]
-            },
-            "description": "PGT→PT 的兑换端点是 v2 ProxyController(path=/proxy;/p3 下无 proxy 端点,这是实施踩坑之一)。PGT 由客户端内存持有(不落浏览器),纯 Postman 拿不到真实值 —— 本请求用于观测 XML 形状与 404/403 前后差异;真实兑换链路走跳5。"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('应为 CAS 协议 XML(serviceResponse)', function () { pm.expect(pm.response.text()).to.include('cas:serviceResponse'); });",
-                  "pm.test('给定占位 PGT 应报 proxyFailure 而非 500/401', function () {",
-                  "  pm.expect(pm.response.text()).to.include('proxyFailure');",
-                  "});"
                 ]
               }
             }
@@ -613,11 +560,9 @@
             "url": {
               "raw": "{{casBase}}/v1/tickets",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "v1",
                 "tickets"
               ]
@@ -714,11 +659,9 @@
             "url": {
               "raw": "{{casBase}}/p3/serviceValidate?service={{service}}&ticket={{restSt}}",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "p3",
                 "serviceValidate"
               ],
@@ -823,11 +766,9 @@
             "url": {
               "raw": "{{casBase}}/v1/tickets",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "v1",
                 "tickets"
               ]
@@ -919,11 +860,9 @@
             "url": {
               "raw": "{{casBase}}/p3/serviceValidate?service={{service}}&ticket={{restAuthSt}}",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "p3",
                 "serviceValidate"
               ],
@@ -1005,11 +944,9 @@
             "url": {
               "raw": "{{casBase}}/v1/tickets",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "v1",
                 "tickets"
               ]
@@ -1058,11 +995,9 @@
             "url": {
               "raw": "{{casBase}}/v1/users",
               "host": [
-                "localhost"
+                "{{casBase}}"
               ],
-              "port": "8084",
               "path": [
-                "cas",
                 "v1",
                 "users"
               ]

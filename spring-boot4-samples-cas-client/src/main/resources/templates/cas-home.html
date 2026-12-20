@@ -44,7 +44,7 @@
            th:value="${_csrf != null} ? ${_csrf.token} : ''"/>
     <button type="submit" th:disabled="${!proxyCapable}">调用下游服务(PT)</button>
 </form>
-<div th:if="${pt}" data-testid="pt-result">
+<div th:if="${pt}" data-testid="pt-result" th:attr="data-pt=${ptToken}">
     <p>已取得的代理票据:<code th:text="${pt}">PT-XXXX</code></p>
     <pre th:text="${ptResult}">…</pre>
 </div>

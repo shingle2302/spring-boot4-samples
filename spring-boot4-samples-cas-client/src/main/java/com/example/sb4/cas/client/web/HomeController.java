@@ -100,6 +100,8 @@ public class HomeController {
             return index(auth, model);
         }
         model.addAttribute("pt", pt.substring(0, Math.min(12, pt.length())) + "…");
+        // 仅演示联调用途:页面可见文字仍脱敏,完整 PT 只放进 data-pt 供 Postman 自动串联校验,生产勿照搬暴露票据
+        model.addAttribute("ptToken", pt);
         String url = props.appBaseUrl() + "/proxy-api/echo?ticket="
                 + URLEncoder.encode(pt, StandardCharsets.UTF_8);
         try {

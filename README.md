@@ -64,8 +64,13 @@ Spring Boot **4.2.1**(Spring Framework 7.1 / Spring Security 7.2 / Java 25)多�
 ./mvnw -f spring-boot4-samples-cas-server/pom.xml clean package
 JAVA_HOME=<jdk25-home> java -Xmx1g -jar spring-boot4-samples-cas-server/target/*.war &
 
-# 2) 启 CAS 客户端(8085)
-./mvnw -f spring-boot4-samples-cas-client/pom.xml spring-boot:run &
+# 2) 启 CAS 客户端(8085;JVM 必须信任 CAS 自签库,否则验 ST 时 PKIX 500)
+./mvnw -q -f spring-boot4-samples-cas-client/pom.xml package -DskipTests
+JAVA_HOME=<jdk25-home> java \
+  -Djavax.net.ssl.trustStore=spring-boot4-samples-cas-server/security/cas.p12 \
+  -Djavax.net.ssl.trustStorePassword=BPZSNiLkwEZnzro \
+  -Djavax.net.ssl.trustStoreType=PKCS12 \
+  -jar spring-boot4-samples-cas-client/target/spring-boot4-samples-cas-client-1.0.0-SNAPSHOT-exec.jar &
 
 # 3) 浏览器访问 → 跳 CAS 登录页(casdemo 或 employee,密码 Sb4Demo!2028)→ 回到首页
 open http://localhost:8085/
@@ -88,6 +93,8 @@ CAS 同时支持两种 REST 能力(配置与踩坑见 `spring-boot4-samples-cas-
 
 手工/演示联调用 Postman 集合(浏览器七跳 + 协议端点直验 + REST1~REST11):
 `postman/cas-sso.postman_collection.json`,说明见 `postman/README.md`。
+集合内 `execution`、`st`、`clientCsrf`、`pt` 与 REST 的 TGT/ST 均由前序请求 Tests
+自动回填,无需手动复制;可用 Collection Runner 按顺序整体运行。
 
 生产化提示:两模块的全部密钥/拓扑都有环境变量出口(见各模块 README);
 演示密钥 `Sb4Demo!2028` 与内嵌 CAS 密钥**仅限本仓库联调,严禁沿用**。

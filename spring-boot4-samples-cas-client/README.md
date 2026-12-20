@@ -17,8 +17,15 @@
 ## 启动与联调(演示拓扑)
 
 ```bash
-# 1) CAS 服务端(8084)在场 → 起客户端
-./mvnw -f spring-boot4-samples-cas-client/pom.xml spring-boot:run
+# 1) CAS 服务端(8084)在场 → 构建并起客户端
+#    注意:客户端 JVM 必须信任 CAS 自签证书库 cas.p12,否则验 ST/PGT 回调时
+#    PKIX path building failed(表现为 /login/cas 500)
+./mvnw -f spring-boot4-samples-cas-client/pom.xml package -DskipTests
+JAVA_HOME=<jdk25-home> java \
+  -Djavax.net.ssl.trustStore=../spring-boot4-samples-cas-server/security/cas.p12 \
+  -Djavax.net.ssl.trustStorePassword=BPZSNiLkwEZnzro \
+  -Djavax.net.ssl.trustStoreType=PKCS12 \
+  -jar target/spring-boot4-samples-cas-client-1.0.0-SNAPSHOT-exec.jar &
 
 # 2) 浏览器匿名访问 → 自动跳 CAS 登录(casdemo / Sb4Demo!2028)
 open http://localhost:8085/
@@ -77,6 +84,11 @@ open http://localhost:8085/
     - 响应 `SimplePrincipal` JSON 需按 CAS 默认多态类型写 `@class`、`attributes` 的
       `@class:java.util.LinkedHashMap` 及 List 值 `["java.util.ArrayList",["值"]]` 包装;
     - 可执行 jar 是 `target/*-exec.jar`(普通 `*-SNAPSHOT.jar` 无主清单)。
+12. **Postman 自动化串联所需的两个实测点**:
+    - 启动客户端的 JVM 必须信任服务端自签证书(`-Djavax.net.ssl.trustStore=.../cas.p12`),
+      否则浏览器跳3 `/login/cas` 500 `PKIX path building failed`;
+    - `/pt-call` 页面文字仍脱敏展示 PT 前缀,但 `data-pt` 属性带完整 PT(仅供演示联调
+      Postman 自动提取,生产勿暴露票据);PT 一次性,跳5 内部已用它调用 `/proxy-api/echo`。
 
 ## 测试
 
