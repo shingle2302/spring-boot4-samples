@@ -62,9 +62,12 @@ spring:
 
   # 新特性⑩:gRPC(Boot 4.1 一等支持)
   # 生产实践:gRPC 生产必须走 TLS(spring.grpc.server.ssl.bundle + 客户端对应配置)
+  # 注意:Boot 4.1.4 / 4.2.1 起 gRPC reflection 默认关闭,grpcurl 演示需显式开启(#53163)
   grpc:
     server:
       port: 9090
+      reflection:
+        enabled: true
     client:
       channel:
         hello:

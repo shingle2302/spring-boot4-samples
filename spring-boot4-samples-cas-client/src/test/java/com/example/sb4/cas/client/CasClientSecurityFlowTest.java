@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <ol>
  *   <li>链 A:匿名访问受保护首页 → 302 到 CAS 登录页,service= 即本应用的登录回跳地址</li>
  *   <li>链 B:/proxy-api/echo 未带 PT → 401(无浏览器跳转语义,服务间形态)</li>
- *   <li>PT 演示入口 /pt-call 匿名不可达(POST 先被 CSRF 拦 403)</li>
+ *   <li>PT 演示入口 /pt-call 匿名不可达(POST 被 CSRF 拦,由 accessDeniedHandler 自愈重定向回首页)</li>
  * </ol>
  *
  * ST 验证、属性释放、SLO 推送与 PT 全链路需要真实 CAS(8084),见 it 模块
@@ -67,9 +67,10 @@ class CasClientSecurityFlowTest {
 
     @Test
     void ptCallDemoAlsoRequiresSsoSession() {
-        // 匿名 POST 会先撞上 CSRF 校验(未带令牌,403 先于鉴权)——同样是"未登录不可达"
+        // 匿名 POST 撞上 CSRF 校验(无令牌);CasSecurityConfig 的 accessDeniedHandler
+        // 把 CSRF 失败自愈重定向回 "/"(匿名用户随后被 CAS 入口点送去登录),仍属"未登录不可达"
         rest.post().uri("/pt-call")
                 .exchange()
-                .expectStatus().isEqualTo(403);
+                .expectStatus().is3xxRedirection();
     }
 }

@@ -1,6 +1,6 @@
 # spring-boot4-samples(Maven 多模块)
 
-Spring Boot **4.1.2**(Spring Framework 7 / Spring Security 7 / Java 25)多模块示例工程:
+Spring Boot **4.2.1**(Spring Framework 7.1 / Spring Security 7.2 / Java 25)多模块示例工程:
 一个底层特性模块(见 `spring-boot4-samples-core/README.md`,共 22 篇初中级知识点)+ 四个"生产实践"模块,分别演示 SSO 登录、内嵌 OAuth2 授权服务器、JWT 资源服务器与响应式全栈。
 
 ## 模块索引

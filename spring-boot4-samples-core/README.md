@@ -1,6 +1,6 @@
 # spring-boot4-samples:Spring Boot 4 相对于 3 的新特性示例
 
-每个特性一个包(`com.example.sb4.*`),基于 **Spring Boot 4.1.2 + Spring Framework 7 / Java 21**。
+每个特性一个包(`com.example.sb4.*`),基于 **Spring Boot 4.2.1 + Spring Framework 7.1 / Java 21**。
 启动后访问 <http://localhost:8080/> 可看到所有演示入口。
 
 ```bash
@@ -239,7 +239,7 @@ spring:
 ```
 
 > 构建提示:插件版本由 Boot BOM 管理,spring-boot-starter-parent 已预置 protoc、
-> grpc-java 插件与 `generate` goal(见 spring-boot-starter-parent 4.1.2 的
+> grpc-java 插件与 `generate` goal(见 spring-boot-starter-parent 4.2.1 的
 > pluginManagement),**无需再写 `<configuration>` / `<executions>`**。
 > 注意:Maven 3.9.12 会触发插件加载失败(见 README 开头的说明),项目已用 `./mvnw` 锁定 3.9.11。
 
